@@ -7,7 +7,8 @@
 //
 // Products: the SAME illustration/text is shown on every product (mug, pillow, t-shirt), so switching
 // products never costs another AI call. Each product has its own print size, mockup and design position.
-// A product's print can have several faces (`sides`, 2 on a mug) that all carry the same design.
+// A product's print can have several faces (2 on a mug) that all carry the same design. Print sizes and face
+// positions are Printful's (see template.ts), so the exported print file can go to Printful as-is.
 //
 // Preview: the flat, editable print (Konva) sits underneath; on top, photoMockup.ts renders the real product
 // photo with the print warped onto it and lit by the photo's own shading. Hits pass through to the flat print.
@@ -27,6 +28,8 @@ export interface Personalization {
   previewDataUrl: string;
   /** Full-resolution print file (PNG; transparent for the t-shirt). */
   printBlob: Blob;
+  /** What to send to Printful: catalogue product, variant and one print file per placement. */
+  printful: { product: number; variant: number; files: { placement: string; blob: Blob; width: number; height: number }[] };
 }
 
 export interface CustomizerOptions {
@@ -74,11 +77,17 @@ type Transform = { x: number; y: number; scale: number; rotation: number };
 export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: CustomizerOptions = {}) {
   const product = (id: string) => tpl.products.find((p) => p.id === id)!;
   const tshirt = tpl.products.find((p) => p.colors);
+  /** Product families = the product tabs (the 11 oz and 15 oz mug are one tab). */
+  const families = [...new Set(tpl.products.map((p) => p.family))];
+  const familyProducts = (f: string) => tpl.products.filter((p) => p.family === f);
 
   const state = {
     product: tpl.defaultProduct,
     background: tpl.backgrounds[0].id,
     shirtColor: tshirt?.colors?.[0].id ?? '',
+    shirtSize: tshirt?.sizes?.includes('M') ? 'M' : (tshirt?.sizes?.[0] ?? ''),
+    /** Product last picked in each family (the size picked on the mug tab). */
+    familyPick: Object.fromEntries(families.map((f) => [f, familyProducts(f)[0].id])) as Record<string, string>,
     /** The two texts, each with its own font and colour. `picked`: the customer chose the colour (a new background
      *  then no longer resets it to the background's matching colour). */
     text: {
@@ -109,7 +118,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     <div class="pc-preview">
       <div class="pc-head">
         <div class="pc-products" role="tablist" aria-label="Product">
-          ${tpl.products.map((p) => `<button type="button" role="tab" data-product="${p.id}"><canvas class="pc-thumb" aria-hidden="true"></canvas>${icon(p.mockup)}<span>${esc(p.label)}</span></button>`).join('')}
+          ${families.map((f) => familyProducts(f)[0]).map((p) => `<button type="button" role="tab" data-product="${p.family}"><canvas class="pc-thumb" aria-hidden="true"></canvas>${icon(p.mockup)}<span>${esc(p.label)}</span></button>`).join('')}
         </div>
       </div>
       <div data-panel="edit">
@@ -138,6 +147,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     <form class="pc-panel" autocomplete="off">
       <fieldset><legend>Your pet</legend><div class="pc-pet"></div></fieldset>
       <fieldset><legend>Style</legend><div class="pc-styles"></div><div class="pc-ai"></div><div class="pc-botcheck"></div></fieldset>
+      <fieldset data-section="size" hidden><legend>Size</legend><div class="pc-sizes" role="radiogroup" aria-label="Size"></div></fieldset>
       <fieldset data-section="background"><legend>Background</legend><div class="pc-swatches" data-field="background"></div></fieldset>
       <fieldset data-section="shirt" hidden><legend>Shirt color</legend><div class="pc-colors pc-shirt-colors" data-field="shirtColor"></div></fieldset>
       ${TEXTS.map(
@@ -203,7 +213,8 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     rotateAnchorOffset: 26,
     ignoreStroke: true,
   });
-  // Dashed outline of the printable area (t-shirt), shown while the design is selected.
+  // Dashed outline of where the design is safe to go (t-shirt: printable area; pillow: inside the seam), shown while
+  // something is selected.
   const printArea = new Konva.Rect({ visible: false, listening: false, strokeWidth: 1.5, dash: [6, 5] });
   uiLayer.add(printArea, tr);
 
@@ -223,7 +234,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     const s = tpl.pet;
     if (el === 'pet') return { x: d.x + s.x * d.scale, y: d.y + (s.y - s.h / 2) * d.scale, scale: d.scale, rotation: 0 };
     if (el === 'name') return { x: d.x + s.x * d.scale, y: d.y + (s.y + tpl.petName.gap + tpl.petName.fontSize / 2) * d.scale, scale: d.scale, rotation: 0 };
-    return { x: p.print.width / p.sides / 2, y: p.greeting.y + p.greeting.fontSize / 2, scale: 1, rotation: 0 };
+    return { x: p.faces.width / 2, y: p.greeting.y + p.greeting.fontSize / 2, scale: 1, rotation: 0 };
   }
   const transformOf = (p: ProductDef, el: El) => state.transforms[p.id]?.[el] ?? defaultTransform(p, el);
   const toAttrs = (t: Transform) => ({ x: t.x, y: t.y, scaleX: t.scale, scaleY: t.scale, rotation: t.rotation });
@@ -231,18 +242,45 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     const n = faces[0]?.els[el];
     if (n) (state.transforms[P.id] ??= {})[el] = { x: n.x(), y: n.y(), scale: n.scaleX(), rotation: n.rotation() };
   };
+  /** Pet image px → design units (set in buildPet). Used to keep the printed pet sharp enough. */
+  let petFit = 1;
   const zoomRange = (el: El) => {
     const s = defaultTransform(P, el).scale;
-    return [s * tpl.zoom.min, s * tpl.zoom.max] as const;
+    let hi = s * tpl.zoom.max;
+    // Printed resolution of the pet = print dpi / (petFit × scale): never zoom below Printful's minimum dpi.
+    if (el === 'pet') hi = Math.max(s, Math.min(hi, P.print.dpi / (P.minDpi * petFit)));
+    return [s * tpl.zoom.min, hi] as const;
   };
+
+  /** Text colour on product `p`: on a dark shirt, texts whose colour the customer didn't pick turn white. */
+  const textColor = (el: TextEl, p: ProductDef) => {
+    const t = state.text[el];
+    const shirt = p.colors?.find((c) => c.id === state.shirtColor);
+    if (t.picked || !shirt) return t.color;
+    const n = parseInt(shirt.hex.slice(1), 16);
+    const lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+    return lum < 0.45 ? '#ffffff' : t.color;
+  };
+
+  /**
+   * Part of the print that face `i` shows, in face px: the face itself plus the background around it, up to halfway
+   * to the next face (the strip between the mug's two sides) or the print edge. Each view shows this region, and the
+   * print file is put together from these regions, so the preview and the print match.
+   */
+  function faceRegion(p: ProductDef, i: number) {
+    const { x, width } = p.faces;
+    const lo = i === 0 ? 0 : (x[i - 1] + width + x[i]) / 2;
+    const hi = i === x.length - 1 ? p.print.width : (x[i] + width + x[i + 1]) / 2;
+    return { x0: lo - x[i], x1: hi - x[i] };
+  }
 
   /** One print face of product `p` with all its elements. Used on stage and for thumbnails. */
   function makeFace(p: ProductDef, i: number, draggable: boolean): Face {
-    const fw = p.print.width / p.sides;
     const fh = p.print.height;
-    const face = new Konva.Group({ clipFunc: (ctx) => ctx.rect(0, 0, fw, fh) });
+    const { x0, x1 } = faceRegion(p, i);
+    const face = new Konva.Group({ clipFunc: (ctx) => ctx.rect(x0, 0, x1 - x0, fh) });
     const bg = p.background
-      ? new Konva.Image({ image: undefined, width: fw, height: fh, crop: { x: i * fw, y: 0, width: fw, height: fh }, listening: false })
+      ? new Konva.Image({ image: undefined, x: x0, width: x1 - x0, height: fh, crop: { x: p.faces.x[i] + x0, y: 0, width: x1 - x0, height: fh }, listening: false })
       : undefined;
     const common = { name: 'el', draggable };
     const els = {
@@ -261,11 +299,11 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
 
   /** Text content, font and colour. Text is centred on its position, so editing it keeps it in place. */
   function styleText(t: Konva.Text, el: TextEl, p: ProductDef) {
-    const { value, font, color, on } = state.text[el];
+    const { value, font, on } = state.text[el];
     const base = el === 'name' ? tpl.petName.fontSize : p.greeting.fontSize;
-    t.setAttrs({ text: value, fontFamily: font, fill: color, fontSize: base });
+    t.setAttrs({ text: value, fontFamily: font, fill: textColor(el, p), fontSize: base });
     // Long texts shrink to fit the print at their default size (the customer can still resize them).
-    const maxW = (p.print.width / p.sides) * 0.86 / defaultTransform(p, el).scale;
+    const maxW = (p.faces.width * 0.86) / defaultTransform(p, el).scale;
     if (t.width() > maxW) t.fontSize((base * maxW) / t.width());
     t.offset({ x: t.width() / 2, y: t.height() / 2 });
     t.visible(on && value.trim().length > 0);
@@ -276,10 +314,18 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     tr.nodes([]);
     selFace = -1;
     faceLayer.destroyChildren();
+    const prev = P;
     P = product(state.product);
-    FW = P.print.width / P.sides;
+    // Other size of the same product (15 oz ↔ 11 oz mug): keep the customer's layout, re-centred vertically.
+    if (prev !== P && prev.family === P.family && state.transforms[prev.id] && !state.transforms[P.id]) {
+      const dy = (P.print.height - prev.print.height) / 2;
+      state.transforms[P.id] = Object.fromEntries(
+        Object.entries(state.transforms[prev.id]).map(([el, t]) => [el, { ...t, y: t.y + dy }]),
+      );
+    }
+    FW = P.faces.width;
     FH = P.print.height;
-    faces = Array.from({ length: P.sides }, (_, i) => makeFace(P, i, true));
+    faces = P.faces.x.map((_, i) => makeFace(P, i, true));
     faces.forEach((f) => faceLayer.add(f.face));
     // Every element exists once per face (both sides of the mug) and always moves together.
     for (const el of ELS) {
@@ -306,11 +352,13 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     void applyBackground();
     // UI that depends on the product
     root.querySelectorAll<HTMLButtonElement>('[data-product]').forEach((b) => {
-      b.classList.toggle('is-active', b.dataset.product === P.id);
-      b.setAttribute('aria-selected', String(b.dataset.product === P.id));
+      b.classList.toggle('is-active', b.dataset.product === P.family);
+      b.setAttribute('aria-selected', String(b.dataset.product === P.family));
     });
     $<HTMLElement>('[data-section=background]').hidden = !P.background;
     $<HTMLElement>('[data-section=shirt]').hidden = !P.colors;
+    renderSizes();
+    syncPanel();
     layout();
     select(state.selected);
   }
@@ -326,6 +374,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     const ih = (img as HTMLCanvasElement).height;
     const pending = !!state.photo && !mine; // photo uploaded but this style isn't painted (yet)
     const scale = Math.min(slot.h / ih, (slot.h * 1.1) / iw);
+    petFit = scale;
     const w = iw * scale;
     const h = ih * scale;
 
@@ -400,7 +449,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     const n = i >= 0 && faces[i]?.face.visible() ? faces[i].els[el] : undefined;
     tr.nodes(n?.visible() ? [n] : []);
     selFace = tr.nodes().length ? i : -1;
-    printArea.visible(P.mockup === 'tshirt' && selFace >= 0);
+    printArea.visible((P.mockup === 'tshirt' || !!P.safe) && selFace >= 0);
     root.querySelectorAll<HTMLButtonElement>('[data-el]').forEach((b) => {
       b.classList.toggle('is-active', b.dataset.el === el);
       b.setAttribute('aria-checked', String(b.dataset.el === el));
@@ -530,7 +579,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
       return;
     }
     // One photo per visible face: the mug shows both sides (mirrored photo = handle on the left).
-    const n = P.sides > 1 && !single ? P.sides : 1;
+    const n = faces.length > 1 && !single ? faces.length : 1;
     const { crop } = m.def;
     const aspect = crop.w / crop.h;
     const vh = Math.min(ch, cw / n / aspect);
@@ -544,11 +593,13 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
       const r = flatRect(m.def, views[i], FW, FH);
       f.face.setAttrs({ x: r.x, y: r.y, scaleX: r.scale, scaleY: r.scale });
     });
-    if (P.photo.warp.kind === 'rect') {
+    if (P.photo.warp.kind === 'rect' || P.safe) {
       const f = viewFaces[0].face;
+      const k = f.scaleX();
+      const m = P.safe ?? 0;
       const shirtHex = P.colors?.find((c) => c.id === state.shirtColor)?.hex ?? '#ffffff';
       const dark = parseInt(shirtHex.slice(1), 16) < 0x808080;
-      printArea.setAttrs({ x: f.x(), y: f.y(), width: FW * f.scaleX(), height: FH * f.scaleY(), stroke: dark ? 'rgba(255,255,255,0.6)' : 'rgba(40,30,20,0.4)' });
+      printArea.setAttrs({ x: f.x() + m * k, y: f.y() + m * k, width: (FW - 2 * m) * k, height: (FH - 2 * m) * k, stroke: dark ? 'rgba(255,255,255,0.6)' : 'rgba(40,30,20,0.45)' });
     }
     photoNode.setAttrs({ width: cw, height: ch });
     if (selFace >= 0 && !faces[selFace].face.visible()) select(state.selected);
@@ -562,13 +613,16 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     const m = loaded.get(P.id);
     if (!m || !views.length) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const prints = viewFaces.map((f) => {
+    const regions = viewFaces.map((f) => faceRegion(P, faces.indexOf(f)));
+    const prints = viewFaces.map((f, i) => {
       const s = f.face.scaleX();
-      return f.face.toCanvas({ x: f.face.x(), y: f.face.y(), width: FW * s, height: FH * s, pixelRatio: dpr * 1.25 });
+      const { x0, x1 } = regions[i];
+      return f.face.toCanvas({ x: f.face.x() + x0 * s, y: f.face.y(), width: (x1 - x0) * s, height: FH * s, pixelRatio: dpr * 1.25 });
     });
     const shirt = P.colors?.find((c) => c.id === state.shirtColor);
     const color = shirt && shirt.id !== 'white' ? shirt.hex : undefined;
-    photoNode.image(compositor.render(m, views, prints, stage.width(), stage.height(), dpr, color));
+    const ranges = regions.map(({ x0, x1 }) => [x0 / FW, x1 / FW] as [number, number]);
+    photoNode.image(compositor.render(m, views, prints, stage.width(), stage.height(), dpr, color, ranges));
     photoLayer.batchDraw();
   }
   let composeQueued = false;
@@ -582,6 +636,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
   }
 
   // ---------- export ----------
+  /** The print file: every face's region side by side (they tile the whole print, background included). */
   function renderPrint(ratio = 1): HTMLCanvasElement {
     const out = document.createElement('canvas');
     out.width = Math.round(P.print.width * ratio);
@@ -593,11 +648,21 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
       const wasVisible = f.face.visible();
       f.face.visible(true);
       const s = f.face.scaleX();
-      const c = f.face.toCanvas({ x: f.face.x(), y: f.face.y(), width: FW * s, height: FH * s, pixelRatio: ratio / s });
-      ctx.drawImage(c, Math.round(i * FW * ratio), 0, Math.round(FW * ratio), out.height);
+      const { x0, x1 } = faceRegion(P, i);
+      const c = f.face.toCanvas({ x: f.face.x() + x0 * s, y: f.face.y(), width: (x1 - x0) * s, height: FH * s, pixelRatio: ratio / s });
+      ctx.drawImage(c, Math.round((P.faces.x[i] + x0) * ratio), 0, Math.round((x1 - x0) * ratio), out.height);
       f.face.visible(wasVisible);
     });
     placeholders.forEach((n) => n.visible(true));
+    return out;
+  }
+
+  /** Back of the pillow: the background pattern alone. */
+  async function renderBack(): Promise<HTMLCanvasElement> {
+    const out = document.createElement('canvas');
+    out.width = P.print.width;
+    out.height = P.print.height;
+    out.getContext('2d')!.drawImage(await bgImage(state.background, P), 0, 0, out.width, out.height);
     return out;
   }
 
@@ -629,7 +694,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     if (!on) return;
     const run = ++thumbRun;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    for (const p of tpl.products) {
+    for (const p of families.map((f) => product(state.familyPick[f]))) {
       const [m, bgImg] = await Promise.all([mockupFor(p), p.background ? bgImage(state.background, p) : undefined]);
       if (run !== thumbRun) return; // something changed meanwhile; a newer run takes over
       // One view, showing the last face (on the mug: handle on the right), like the main preview on a phone.
@@ -637,18 +702,20 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
       const vh = Math.min(THUMB, THUMB / (crop.w / crop.h));
       const vw = vh * (crop.w / crop.h);
       const view: View = { x: (THUMB - vw) / 2, y: (THUMB - vh) / 2, w: vw, h: vh, mirror: false };
-      const f = makeFace(p, p.sides - 1, false);
+      const last = p.faces.x.length - 1;
+      const f = makeFace(p, last, false);
       thumbLayer.add(f.face);
       f.bg?.image(bgImg);
       f.face.find('.placeholder').forEach((n) => n.visible(false));
-      const fw = p.print.width / p.sides;
+      const fw = p.faces.width;
       const r = flatRect(m.def, view, fw, p.print.height);
       f.face.setAttrs({ x: r.x, y: r.y, scaleX: r.scale, scaleY: r.scale });
-      const print = f.face.toCanvas({ x: r.x, y: r.y, width: fw * r.scale, height: p.print.height * r.scale, pixelRatio: dpr * 1.25 });
+      const { x0, x1 } = faceRegion(p, last);
+      const print = f.face.toCanvas({ x: r.x + x0 * r.scale, y: r.y, width: (x1 - x0) * r.scale, height: p.print.height * r.scale, pixelRatio: dpr * 1.25 });
       f.face.destroy();
       const shirt = p.colors?.find((c) => c.id === state.shirtColor);
-      const out = thumbCompositor.render(m, [view], [print], THUMB, THUMB, dpr, shirt && shirt.id !== 'white' ? shirt.hex : undefined);
-      const c = productsEl.querySelector<HTMLCanvasElement>(`[data-product="${p.id}"] .pc-thumb`)!;
+      const out = thumbCompositor.render(m, [view], [print], THUMB, THUMB, dpr, shirt && shirt.id !== 'white' ? shirt.hex : undefined, [[x0 / fw, x1 / fw]]);
+      const c = productsEl.querySelector<HTMLCanvasElement>(`[data-product="${p.family}"] .pc-thumb`)!;
       c.width = out.width;
       c.height = out.height;
       c.getContext('2d')!.drawImage(out, 0, 0);
@@ -658,8 +725,16 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
   async function exportPersonalization(): Promise<Personalization> {
     await document.fonts.ready;
     const print = renderPrint(1);
-    const printBlob = await new Promise<Blob>((res) => print.toBlob((b) => res(b!), 'image/png'));
+    const png = (c: HTMLCanvasElement) => new Promise<Blob>((res) => c.toBlob((b) => res(b!), 'image/png'));
+    const printBlob = await png(print);
     const shirt = P.colors?.find((c) => c.id === state.shirtColor);
+    const pf = P.printful;
+    const variant = pf.variant ?? pf.variants![state.shirtColor][state.shirtSize];
+    const files = [{ placement: pf.placement, blob: printBlob, width: print.width, height: print.height }];
+    if (pf.back) {
+      const back = await renderBack();
+      files.push({ placement: 'back', blob: await png(back), width: back.width, height: back.height });
+    }
     const prev = document.createElement('canvas');
     prev.width = 800;
     prev.height = Math.round((800 * print.height) / print.width);
@@ -668,10 +743,10 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     pctx.fillRect(0, 0, prev.width, prev.height);
     pctx.drawImage(print, 0, 0, prev.width, prev.height);
     const options: Record<string, string> = {
-      Product: P.label,
+      Product: P.sizeLabel ? `${P.label} ${P.sizeLabel}` : P.label,
       Style: tpl.styles.find((s) => s.id === state.style)!.label,
       ...(P.background ? { Background: tpl.backgrounds.find((b) => b.id === state.background)!.label } : {}),
-      ...(shirt ? { 'Shirt color': shirt.label } : {}),
+      ...(shirt ? { 'Shirt color': shirt.label, Size: state.shirtSize } : {}),
       ...Object.fromEntries(
         TEXTS.flatMap((el) => {
           const t = state.text[el];
@@ -681,7 +756,14 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
       ),
       Mirrored: state.mirror ? 'Yes' : 'No',
     };
-    return { templateId: tpl.id, productId: P.id, options, previewDataUrl: prev.toDataURL('image/jpeg', 0.85), printBlob };
+    return {
+      templateId: tpl.id,
+      productId: P.id,
+      options,
+      previewDataUrl: prev.toDataURL('image/jpeg', 0.85),
+      printBlob,
+      printful: { product: pf.product, variant, files },
+    };
   }
 
   // ---------- panel ----------
@@ -739,9 +821,10 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
         b.classList.toggle('is-active', b.dataset.font === t.font);
         b.setAttribute('aria-checked', String(b.dataset.font === t.font));
       });
+      const color = textColor(fs.dataset.section as TextEl, P);
       fs.querySelectorAll<HTMLButtonElement>('[data-color]').forEach((b) => {
-        b.classList.toggle('is-active', b.dataset.color === t.color);
-        b.setAttribute('aria-checked', String(b.dataset.color === t.color));
+        b.classList.toggle('is-active', b.dataset.color === color);
+        b.setAttribute('aria-checked', String(b.dataset.color === color));
       });
     });
   }
@@ -757,12 +840,37 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
   const pick = (e: Event) => (e.target as HTMLElement).closest('button')?.dataset.v;
   root.querySelectorAll<HTMLButtonElement>('[data-product]').forEach((b) =>
     b.addEventListener('click', () => {
-      if (b.dataset.product === state.product) return;
-      state.product = b.dataset.product!;
+      if (b.dataset.product === P.family) return;
+      state.product = state.familyPick[b.dataset.product!];
       setupProduct();
       scheduleThumbs();
     }),
   );
+
+  // Size: the mug's 11 oz / 15 oz are separate products (different print height); shirt sizes share one print.
+  const sizesEl = $('.pc-sizes');
+  function renderSizes() {
+    const fam = familyProducts(P.family);
+    const opts = fam.length > 1 ? fam.map((p) => [p.id, p.sizeLabel ?? p.label]) : (P.sizes ?? []).map((s) => [s, s]);
+    const cur = fam.length > 1 ? P.id : state.shirtSize;
+    $<HTMLElement>('[data-section=size]').hidden = opts.length < 2;
+    sizesEl.innerHTML = opts
+      .map(([v, l]) => `<button type="button" role="radio" data-size="${esc(v)}" class="${v === cur ? 'is-active' : ''}" aria-checked="${v === cur}">${esc(l)}</button>`)
+      .join('');
+  }
+  sizesEl.addEventListener('click', (e) => {
+    const v = (e.target as HTMLElement).closest('button')?.dataset.size;
+    if (!v) return;
+    if (familyProducts(P.family).length > 1) {
+      if (v === P.id) return;
+      state.product = state.familyPick[P.family] = v;
+      setupProduct();
+      scheduleThumbs();
+    } else {
+      state.shirtSize = v;
+      renderSizes();
+    }
+  });
   $('[data-field=background]').addEventListener('click', (e) => {
     const v = pick(e);
     if (!v) return;
@@ -781,6 +889,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     const v = pick(e);
     if (!v) return;
     state.shirtColor = v;
+    TEXTS.forEach((el) => !state.text[el].picked && applyText(el)); // white text on dark shirts
     syncPanel();
     layout();
     scheduleThumbs();
@@ -901,6 +1010,14 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     a.download = `${tpl.id}-${P.id}-print-${P.print.width}x${P.print.height}.png`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    const back = p.printful.files.find((f) => f.placement === 'back');
+    if (back) {
+      const b = document.createElement('a');
+      b.href = URL.createObjectURL(back.blob);
+      b.download = `${tpl.id}-${P.id}-back-${back.width}x${back.height}.png`;
+      setTimeout(() => b.click(), 300);
+      setTimeout(() => URL.revokeObjectURL(b.href), 5000);
+    }
   });
   root.querySelector('[data-action=cart]')!.addEventListener('click', async () => {
     if (!readyForExport()) return;
@@ -919,5 +1036,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
   tpl.products.forEach((p) => void mockupFor(p)); // warm the other product photos
   if (aiEnabled) void preloadTurnstile();
 
-  return { exportPersonalization };
+  /** Has the customer's own illustration (not the example)? */
+  const ready = () => !!own();
+  return { exportPersonalization, ready };
 }

@@ -26,6 +26,8 @@ export interface PhotoMockupDef {
   /** Part of the photo shown in the preview. */
   crop: { x: number; y: number; w: number; h: number };
   warp: Warp;
+  /** Fraction of the print on each side that disappears in a seam (pillow): the warp maps the rest onto the product. */
+  inset?: number;
   /** Recolour the product (t-shirt colours). */
   recolor?: boolean;
 }
@@ -125,12 +127,18 @@ export function warpPoint(w: Warp, u: number, v: number): Pt {
   return [(1 - v) * c0[0] + v * c1[0] + (1 - u) * d0[0] + u * d1[0] - bil(0), (1 - v) * c0[1] + v * c1[1] + (1 - u) * d0[1] + u * d1[1] - bil(1)];
 }
 
+/** Print (u, v) → photo px, honouring the seam inset (the inset part lands just outside the product, masked off). */
+function printPoint(def: PhotoMockupDef, u: number, v: number): Pt {
+  const i = def.inset ?? 0;
+  return warpPoint(def.warp, (u - i) / (1 - 2 * i), (v - i) / (1 - 2 * i));
+}
+
 /**
  * Flat stand-in rectangle (stage px) for the interactive editor: matches the warped print at its centre,
  * so dragging/handles line up where the design usually sits.
  */
 export function flatRect(def: PhotoMockupDef, v: View, printW: number, printH: number) {
-  const f = (u: number, vv: number) => toStage(v, def.crop, warpPoint(def.warp, v.mirror ? 1 - u : u, vv));
+  const f = (u: number, vv: number) => toStage(v, def.crop, printPoint(def, v.mirror ? 1 - u : u, vv));
   const c = f(0.5, 0.5);
   let width: number;
   if (def.warp.kind === 'cylinder') width = def.warp.r * def.warp.arc * (v.w / def.crop.w); // centre-matched
@@ -174,13 +182,20 @@ function tri(ctx: CanvasRenderingContext2D, im: CanvasImageSource, s: [Pt, Pt, P
   ctx.restore();
 }
 
-/** Draw `src` (the flat print) warped onto the product in a view. */
-function drawWarped(ctx: CanvasRenderingContext2D, src: HTMLCanvasElement, m: LoadedMockup, v: View) {
+/**
+ * Draw `src` (the flat print) warped onto the product in a view. `range` = which part of the face `src` covers
+ * horizontally, in face widths (the mug's views also show some background beyond the face: e.g. [0, 1.15]).
+ */
+function drawWarped(ctx: CanvasRenderingContext2D, src: HTMLCanvasElement, m: LoadedMockup, v: View, range: [number, number] = [0, 1]) {
   const w = m.def.warp;
-  const [nx, ny] = w.kind === 'rect' ? [1, 1] : w.kind === 'cylinder' ? [28, 2] : [14, 14];
+  const [nx, ny] = w.kind === 'rect' ? [1, 1] : w.kind === 'cylinder' ? [32, 2] : [14, 14];
   const sw = src.width;
   const sh = src.height;
-  const f = (u: number, vv: number) => toStage(v, m.def.crop, warpPoint(w, v.mirror ? 1 - u : u, vv));
+  const [r0, r1] = range;
+  const f = (t: number, vv: number) => {
+    const u = r0 + t * (r1 - r0);
+    return toStage(v, m.def.crop, printPoint(m.def, v.mirror ? 1 - u : u, vv));
+  };
   for (let j = 0; j < ny; j++) {
     for (let i = 0; i < nx; i++) {
       const u0 = i / nx, u1 = (i + 1) / nx, v0 = j / ny, v1 = (j + 1) / ny;
@@ -244,9 +259,9 @@ export class Compositor {
 
   /**
    * Render the whole preview: backdrop, product photo(s), (recoloured product), warped + shaded print.
-   * `prints[i]` is the flat print for `views[i]`.
+   * `prints[i]` is the flat print for `views[i]`, covering `ranges[i]` of the face (default: exactly the face).
    */
-  render(m: LoadedMockup, views: View[], prints: HTMLCanvasElement[], cw: number, ch: number, dpr: number, color?: string) {
+  render(m: LoadedMockup, views: View[], prints: HTMLCanvasElement[], cw: number, ch: number, dpr: number, color?: string, ranges?: [number, number][]) {
     const W = Math.round(cw * dpr);
     const H = Math.round(ch * dpr);
     for (const c of [this.canvas, this.tmp, this.alpha, this.maskAll]) {
@@ -305,7 +320,7 @@ export class Compositor {
         views.forEach((v) => ctx.fillRect(v.x, v.y, v.w, v.h));
       }, false);
     }
-    layer((ctx) => views.forEach((v, i) => prints[i] && drawWarped(ctx, prints[i], m, v)), true);
+    layer((ctx) => views.forEach((v, i) => prints[i] && drawWarped(ctx, prints[i], m, v, ranges?.[i])), true);
     return this.canvas;
   }
 }

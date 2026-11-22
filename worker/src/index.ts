@@ -11,8 +11,11 @@
 //  - caches results in KV (photo + exact prompt → illustration, 7 days): a repeat costs nothing and no try
 //  - prompts live HERE, the browser only sends an accessory id, so the endpoint
 //    can't be abused as a general-purpose image generator.
+//
+// It also hosts the Printful endpoints (print files, Printful mockups, draft orders): see printful.ts.
+import { handlePrintful, type PrintfulEnv } from './printful';
 
-export interface Env {
+export interface Env extends PrintfulEnv {
   LIMITS: KVNamespace;
   GEMINI_API_KEY?: string;
   GEMINI_MODEL: string;
@@ -77,8 +80,8 @@ function corsHeaders(origin: string | null, env: Env): Record<string, string> {
   return ok
     ? {
         'Access-Control-Allow-Origin': origin!,
-        'Access-Control-Allow-Methods': 'POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type',
+        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type, X-Dev-Key',
         'Access-Control-Max-Age': '86400',
         Vary: 'Origin',
       }
@@ -173,6 +176,11 @@ export default {
     const url = new URL(req.url);
 
     if (req.method === 'OPTIONS') return new Response(null, { status: cors['Access-Control-Allow-Origin'] ? 204 : 403, headers: cors });
+    // Print files are fetched by Printful's servers (no Origin); the rest of printful.ts needs an allowed origin.
+    if (url.pathname.startsWith('/f/') || cors['Access-Control-Allow-Origin']) {
+      const res = await handlePrintful(req, env, url, (body, status = 200) => json(body, status, cors));
+      if (res) return res;
+    }
     if (url.pathname !== '/generate' || req.method !== 'POST') return json({ error: 'not_found' }, 404, cors);
     if (!cors['Access-Control-Allow-Origin']) return json({ error: 'origin_not_allowed' }, 403, cors);
 

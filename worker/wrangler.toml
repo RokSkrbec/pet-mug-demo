@@ -23,3 +23,5 @@ MOCK = "0"
 # Secrets (never in this file):
 #   npx wrangler secret put GEMINI_API_KEY
 #   npx wrangler secret put TURNSTILE_SECRET   (Turnstile widget secret; unset = bot check off)
+#   npx wrangler secret put PRINTFUL_TOKEN     (Printful private token, store-level: orders, file library, webhooks)
+#   npx wrangler secret put DEV_KEY            (random string; unlocks the Printful check tool: mockups + draft orders)

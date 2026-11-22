@@ -23,7 +23,8 @@ npm run build    # static files in dist/ → deploy to Cloudflare Pages / Vercel
 | `src/petPhoto.ts` | Photo downscale for upload; cut-out of the AI illustration + trim. |
 | `src/chromaKey.ts` | Green-screen key: the AI paints the pet on flat green, this removes it (with soft edges and no green halo). No ML model, ~40 ms. |
 | `src/ai.ts` | Client for the AI worker. |
-| `src/customizer.ts` | `mountCustomizer(el, template, { onAddToCart })`: the embeddable widget. One pet, product switcher. A print has `sides` faces (2 on a mug) with the same design on each; three independent elements (pet, Text 1 = greeting, Text 2 = pet name; texts can be switched off) are edited directly on the product mockup: tap to select (or the "Edit:" switch), drag, handles, wheel/pinch zoom, arrow keys, toolbar, mirror (pet), reset positions. Each text has their own font and colour; positions are kept per product. |
+| `src/customizer.ts` | `mountCustomizer(el, template, { onAddToCart })`: the embeddable widget. One pet, product switcher (+ size). A print has `faces` (2 on a mug) with the same design on each; three independent elements (pet, Text 1 = greeting, Text 2 = pet name; texts can be switched off) are edited directly on the product mockup: tap to select (or the "Edit:" switch), drag, handles, wheel/pinch zoom, arrow keys, toolbar, mirror (pet), reset positions. Each text has their own font and colour; positions are kept per product. |
+| `src/printfulCheck.ts` | Shop-owner tool (`?printful`): Printful's own mockups and draft orders for the current design. |
 | `src/photoMockup.ts` | Photo-realistic preview: warps the print onto a real product photo and multiplies it with the photo's shading. |
 
 ## Realistic preview
@@ -44,13 +45,16 @@ deployed). Replace them with real supplier photos any time: update the photo, ma
 The same illustration, name and text appear on every product; switching products never calls the AI again. Once the pet is painted, the product switcher turns into three live thumbnails (rendered offscreen with the same compositor), so the customer sees their pet on every product at once.
 Each product has its own print file, mockup and design position (`template.products`):
 
-| Product | Print file | Notes |
-|---|---|---|
-| Mug | 2475×1050 px (8.25"×3.5" @ 300 DPI) | 2 sides with the same design, background pattern |
-| Pillow | 2700×2700 px (18"×18" @ 150 DPI) | background pattern |
-| T-shirt | 1800×2400 px (12"×16" @ 150 DPI) | transparent PNG, shirt colour choice, dashed print area while editing |
+Products are printed by **Printful**. Print sizes are exactly Printful's print files (`GET /mockup-generator/printfiles/{id}`):
 
-The AI illustration is 1K, so higher DPI on fabric would not add detail. Output per product: print PNG,
+| Product | Printful product | Print file | Notes |
+|---|---|---|---|
+| Mug 11 oz / 15 oz | White Glossy Mug (19), variants 1320 / 4830 | 2700×1050 / 2700×1140 px (9"×3.5" / 3.8" @ 300 DPI) | 2 sides, centred 21.8 % from each edge (Printful's template: the side you see with the handle left / right); background between them. Size picker. |
+| Pillow | All-Over Print Premium Pillow 18″ (214), variant 9515 | 2850×2850 px front + back (19" @ 150 DPI) | 0.5" per side goes into the seam; dashed safe area 156 px (~1") in. Back = background pattern only. |
+| T-shirt | Bella + Canvas 3001 (71), colour × size → variant | 1800×2400 px (12"×16" @ 150 DPI) | transparent PNG, 6 colours × S–2XL (all in stock in Printful's EU warehouses), dashed print area while editing. Texts turn white on dark shirts unless a colour was picked. |
+
+The pet can't be zoomed so far that it prints below Printful's minimum resolution (`minDpi`: 150 mug, 75 fabric);
+the AI illustration is 1K (about 1000 px of pet). Output per product: print PNG(s) per Printful placement,
 800 px JPEG preview and an options object (product, style, background or shirt colour, texts…).
 Export is only possible with the customer's own illustration (never the example).
 
@@ -95,11 +99,32 @@ gh variable set TURNSTILE_SITEKEY --body "<site key>"   # then re-run the Pages 
 cd worker && npx wrangler secret put TURNSTILE_SECRET    # paste the secret key when prompted
 ```
 
+## Printful check (shop-owner tool)
+
+Open the demo with **`?printful`** (e.g. `https://rokskrbec.github.io/pet-mug-demo/?printful`). Under the customizer:
+
+- **Show Printful mockups**: uploads the current print files to the worker and asks Printful to render its own mockups
+  of them, to compare with our preview (Printful allows ~2 mockup requests per minute for new stores).
+- **Create draft order**: a real Printful order for a test address in Ljubljana, with Printful's actual costs. A draft
+  is never produced or charged unless someone confirms it in the Printful dashboard.
+
+It asks for the worker's `DEV_KEY` once (kept in the browser). Worker endpoints are in `worker/src/printful.ts`;
+print files are stored in KV for 30 days at unguessable URLs that Printful downloads from.
+
+```bash
+cd worker
+npx wrangler secret put PRINTFUL_TOKEN   # Printful private token (store-level: orders, file library, webhooks)
+npx wrangler secret put DEV_KEY          # any long random string; also in worker/.dev.vars for local use
+npx wrangler deploy
+```
+
 ## Shopify custom app (next phase)
 
 1. **App**: Shopify CLI Remix template, hosted cheaply (Fly.io / Render / Cloudflare), DB = SQLite/Postgres for templates.
 2. **Theme app extension** (app embed block) loads this same bundle on product pages that have a template assigned (product metafield `personalizer.template_id`).
 3. **Add to cart**: upload `printBlob` + preview to storage (Cloudflare R2 / Shopify Files via app proxy) → `POST /cart/add.js` with line item properties: visible options + hidden `_preview_url`, `_print_file_url`.
-4. **orders/create webhook** → attach print files to the order / send to the print partner.
+4. **orders/paid webhook** → worker creates the Printful order via the API (same files and placements as the draft
+   orders above, `external_id` = Shopify order) in a separate "Manual order / API" Printful store, so Printful's own
+   Shopify app can't fulfil it twice; Printful webhooks (shipped / failed) update the Shopify order.
 5. **Admin UI** to upload artwork and edit templates; assign templates to products.
 6. Optional paid upgrade: AI "cartoon/painted" style via Replicate/fal.ai through a serverless proxy, charged as a product add-on.

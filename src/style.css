@@ -70,13 +70,14 @@ body { margin: 0; padding: 24px 16px 48px; background: var(--bg); }
 .pc-switch input:checked + .pc-switch-ui { background: var(--ink); }
 .pc-switch input:checked + .pc-switch-ui::after { transform: translateX(14px); }
 .pc-switch input:focus-visible + .pc-switch-ui { outline: 2px solid var(--focus); outline-offset: 2px; }
-.pc-fonts { display: flex; flex-wrap: wrap; gap: 6px; }
-.pc-fonts button {
+.pc-fonts, .pc-sizes { display: flex; flex-wrap: wrap; gap: 6px; }
+.pc-sizes button { font: inherit; font-weight: 500; min-width: 56px; }
+.pc-fonts button, .pc-sizes button {
   font-size: 17px; line-height: 1.2; padding: 6px 12px; color: var(--ink); background: #fff;
   border: 1px solid var(--line); border-radius: 10px; cursor: pointer; white-space: nowrap;
 }
-.pc-fonts button:hover { background: var(--bg); }
-.pc-fonts button.is-active { border-color: var(--accent); background: var(--accent-soft); }
+.pc-fonts button:hover, .pc-sizes button:hover { background: var(--bg); }
+.pc-fonts button.is-active, .pc-sizes button.is-active { border-color: var(--accent); background: var(--accent-soft); }
 .pc-tools button {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   height: 48px; font: inherit; color: var(--ink); background: #fff;
@@ -219,3 +220,18 @@ dialog pre { background: #2f2c2a; color: #f3ede6; padding: 14px; border-radius: 
 @media (max-width: 370px) {
   .pc-products button svg { display: none; }
 }
+
+/* Printful check (shop-owner tool, ?printful) */
+.pf-check { max-width: 1180px; margin: 24px auto 40px; padding: 18px; border: 1px dashed var(--line); border-radius: 16px; background: var(--card); }
+.pf-check h2 { margin: 0 0 6px; font-size: 20px; }
+.pf-check h2 small { font-weight: 400; color: #7d7067; font-size: 14px; }
+.pf-check p { margin: 0 0 10px; max-width: 70ch; }
+.pf-key { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.pf-key input { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; width: min(320px, 100%); }
+.pf-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.pf-status.is-error { color: #b3261e; }
+.pf-files { font-size: 14px; margin-bottom: 10px; overflow-wrap: anywhere; }
+.pf-mockups { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.pf-mockups figure { margin: 0; }
+.pf-mockups img { width: 100%; border-radius: 12px; border: 1px solid var(--line); display: block; }
+.pf-mockups figcaption { font-size: 13px; color: #7d7067; margin-top: 4px; }
