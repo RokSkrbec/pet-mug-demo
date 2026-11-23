@@ -24,9 +24,10 @@ const FILE_TTL = 60 * 60 * 24 * 30;
 const MAX_FILE = 24 * 1024 * 1024;
 
 /** Products we sell, with the exact Printful print file size per variant (from GET /mockup-generator/printfiles). */
-const PRODUCTS: Record<number, { name: string; sizes: Record<string, [number, number]> }> = {
+const PRODUCTS: Record<number, { name: string; sizes: Record<string, [number, number]>; options?: { id: string; value: string }[] }> = {
   19: { name: 'White Glossy Mug', sizes: { default: [2700, 1050] } }, // 15 oz: 2700 × 1140
-  214: { name: 'All-Over Print Premium Pillow', sizes: { front: [2850, 2850], back: [2850, 2850] } },
+  // Printful requires a stitch colour on the pillow (white or black).
+  214: { name: 'All-Over Print Premium Pillow', sizes: { front: [2850, 2850], back: [2850, 2850] }, options: [{ id: 'stitch_color', value: 'white' }] },
   71: { name: 'Bella + Canvas 3001', sizes: { front: [1800, 2400] } },
 };
 const MUG_15OZ = 4830;
@@ -171,6 +172,7 @@ export async function handlePrintful(req: Request, env: PrintfulEnv, url: URL, j
             quantity: 1,
             name: `TEST ${PRODUCTS[o.product].name}${typeof body.label === 'string' ? ` – ${body.label.slice(0, 60)}` : ''}`,
             files: o.files.map((f) => ({ type: f.placement, url: f.url, position: position(o.product, o.variant, f.placement) })),
+            ...(PRODUCTS[o.product].options && { options: PRODUCTS[o.product].options }),
           },
         ],
       }),

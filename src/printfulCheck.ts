@@ -10,7 +10,7 @@ import type { Personalization } from './customizer';
 const ENDPOINT = (import.meta.env.VITE_AI_ENDPOINT ?? '').replace(/\/$/, '');
 const KEY_STORE = 'pc-dev-key';
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const esc = (v: unknown) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const readKey = () => {
   try {
