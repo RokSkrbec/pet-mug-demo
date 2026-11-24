@@ -34,6 +34,19 @@ interface Uploaded {
   files: { placement: string; url: string }[];
 }
 
+export interface DraftOrder {
+  id: number;
+  label: string;
+  costs: Record<string, string | number>;
+  dashboard: string;
+}
+
+/** The order summary, as HTML: Printful's price and a link to the draft in the dashboard. */
+export const draftSummary = (o: DraftOrder) => {
+  const c = o.costs ?? {};
+  return `Draft order #${esc(o.id)} created (${esc(o.label)}). Printful's price: product ${esc(c.subtotal ?? '?')} + shipping ${esc(c.shipping ?? '?')} + VAT ${esc(c.vat ?? '?')} = <b>${esc(c.total ?? '?')} ${esc(c.currency ?? '')}</b>. <a href="${esc(o.dashboard)}" target="_blank" rel="noopener">Open in Printful</a> (not confirmed = not charged).`;
+};
+
 export function mountPrintfulCheck(host: HTMLElement, api: { exportPersonalization: () => Promise<Personalization>; ready: () => boolean }) {
   host.innerHTML = `
     <section class="pf-check">
@@ -73,14 +86,13 @@ export function mountPrintfulCheck(host: HTMLElement, api: { exportPersonalizati
 
   // Uploading is the slow part (several MB), so the files are reused while the design hasn't changed.
   let last: { sig: string; up: Uploaded } | undefined;
-  async function upload(): Promise<Uploaded> {
-    const p = await api.exportPersonalization();
+  async function upload(p: Personalization, progress: (t: string) => void = say): Promise<Uploaded> {
     const sizes = await Promise.all(p.printful.files.map((f) => f.blob.arrayBuffer()));
     const sig = `${p.printful.variant}:${sizes.map((b) => b.byteLength).join(',')}:${JSON.stringify(p.options)}`;
     if (last?.sig === sig) return last.up;
     const files = [];
     for (const [i, f] of p.printful.files.entries()) {
-      say(`Uploading print file ${i + 1}/${p.printful.files.length} (${(f.blob.size / 1024 / 1024).toFixed(1)} MB, ${f.width}×${f.height})…`);
+      progress(`Uploading print file ${i + 1}/${p.printful.files.length} (${(f.blob.size / 1024 / 1024).toFixed(1)} MB, ${f.width}×${f.height})…`);
       const r = await call<{ url: string }>('/print-files', { method: 'POST', body: f.blob, headers: { 'Content-Type': 'image/png' } });
       files.push({ placement: f.placement, url: r.url });
     }
@@ -94,14 +106,29 @@ export function mountPrintfulCheck(host: HTMLElement, api: { exportPersonalizati
     return up;
   }
 
+  /** Upload the print files and create a Printful DRAFT order (also used by "Buy" on the ?printful page). */
+  async function draft(p: Personalization, progress: (t: string) => void = say): Promise<DraftOrder> {
+    if (!keyIn.value.trim()) throw new Error('Enter the dev key in the "Printful check" panel below the editor first.');
+    saveKey(keyIn.value.trim());
+    const up = await upload(p, progress);
+    progress('Creating a Printful draft order…');
+    const o = await call<Omit<DraftOrder, 'label'>>('/printful/draft', {
+      method: 'POST',
+      body: JSON.stringify(up),
+      headers: { 'Content-Type': 'application/json' },
+    });
+    return { ...o, label: up.label };
+  }
+
   async function run(kind: string) {
     if (!api.ready()) return say("Upload a pet photo first (the example pet can't be printed).", true);
     if (!keyIn.value.trim()) return say('Enter the dev key first.', true);
     saveKey(keyIn.value.trim());
     buttons.forEach((b) => (b.disabled = true));
     try {
-      const up = await upload();
+      const p = await api.exportPersonalization();
       if (kind === 'mockups') {
+        const up = await upload(p);
         say('Printful is rendering mockups (usually 10–30 s)…');
         const { task } = await call<{ task: string }>('/printful/mockups', { method: 'POST', body: JSON.stringify(up), headers: { 'Content-Type': 'application/json' } });
         await sleep(8000);
@@ -118,14 +145,7 @@ export function mountPrintfulCheck(host: HTMLElement, api: { exportPersonalizati
         }
         throw new Error('Printful is taking too long. Try again in a minute.');
       }
-      say('Creating a draft order…');
-      const o = await call<{ id: number; costs: Record<string, string>; dashboard: string }>('/printful/draft', {
-        method: 'POST',
-        body: JSON.stringify(up),
-        headers: { 'Content-Type': 'application/json' },
-      });
-      const c = o.costs ?? {};
-      status.innerHTML = `Draft order #${o.id} created (${esc(up.label)}). Printful's price: product ${esc(c.subtotal ?? '?')} + shipping ${esc(c.shipping ?? '?')} + VAT ${esc(c.vat ?? '?')} = <b>${esc(c.total ?? '?')} ${esc(c.currency ?? '')}</b>. <a href="${esc(o.dashboard)}" target="_blank" rel="noopener">Open in Printful</a> (not confirmed = not charged).`;
+      status.innerHTML = draftSummary(await draft(p));
     } catch (err) {
       say(err instanceof Error ? err.message : String(err), true);
     } finally {
@@ -133,4 +153,5 @@ export function mountPrintfulCheck(host: HTMLElement, api: { exportPersonalizati
     }
   }
   buttons.forEach((b) => b.addEventListener('click', () => void run(b.dataset.pf!)));
+  return { draft };
 }

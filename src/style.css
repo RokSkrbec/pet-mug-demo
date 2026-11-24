@@ -229,7 +229,7 @@ dialog pre { background: #2f2c2a; color: #f3ede6; padding: 14px; border-radius: 
 .pf-key { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
 .pf-key input { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; width: min(320px, 100%); }
 .pf-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-.pf-status.is-error { color: #b3261e; }
+.pf-status.is-error, .cart-msg.is-error { color: #b3261e; }
 .pf-files { font-size: 14px; margin-bottom: 10px; overflow-wrap: anywhere; }
 .pf-mockups { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 .pf-mockups figure { margin: 0; }
