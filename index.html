@@ -3,28 +3,161 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Pet Gift Customizer</title>
+    <title>Make memories</title>
+    <meta name="description" content="We turn a photo of the ones you love into a painted memory: something to hold, to give, and to keep for years." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Parisienne&family=Pinyon+Script&family=Imperial+Script&family=Alex+Brush&family=Style+Script&family=Yellowtail&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Archivo:wght@800;900&family=Instrument+Serif:ital@0;1&family=Figtree:wght@400;500;600;700;800&family=Caveat:wght@500;600&display=swap"
       rel="stylesheet"
     />
+    <link rel="stylesheet" href="/src/landing.css" />
   </head>
   <body>
-    <header class="demo-header">
-      <h1>Christmas gifts with your pet</h1>
-      <p>Upload a photo of your pet and we'll paint it as a Christmas watercolor for your mug, pillow or t-shirt.</p>
-    </header>
-    <main id="customizer"></main>
+    <!-- Hero: a feeling, not a product. The only action is "Make memories". -->
+    <section class="mm-hero" aria-label="Welcome">
+      <figure class="mm-polaroid" style="left: 5%; top: 9%; width: 200px; --r: -7deg; --d: 0.6s; --dd: 0s; --bg: var(--pink)" aria-hidden="true">
+        <div><img src="/examples/example-hat-scarf.webp" alt="" /></div>
+        <figcaption>first snow, 2023</figcaption>
+      </figure>
+      <figure class="mm-polaroid" style="right: 6%; top: 12%; width: 180px; --r: 6deg; --d: 0.8s; --dd: -2s; --bg: var(--mint)" aria-hidden="true">
+        <div><img src="/examples/example-none.webp" alt="" /></div>
+        <figcaption>Sunday naps</figcaption>
+      </figure>
+      <figure class="mm-polaroid" style="left: 9%; bottom: 10%; width: 170px; --r: 5deg; --d: 1s; --dd: -4s; --bg: var(--butter)" aria-hidden="true">
+        <div><img src="/examples/example-hat-lights.webp" alt="" /></div>
+        <figcaption>her favourite spot</figcaption>
+      </figure>
+      <figure class="mm-polaroid" style="right: 8%; bottom: 8%; width: 210px; --r: -5deg; --d: 1.2s; --dd: -6s; --bg: var(--pink)" aria-hidden="true">
+        <div><img src="/examples/example-none.webp" alt="" /></div>
+        <figcaption>the day we met</figcaption>
+      </figure>
 
-    <dialog id="cart-dialog">
-      <h2>Added to cart (demo)</h2>
-      <img alt="Design preview" />
-      <p class="cart-msg">Line item sent to Shopify <code>/cart/add.js</code>:</p>
-      <pre></pre>
-      <form method="dialog"><button class="pc-btn">Close</button></form>
-    </dialog>
-    <script type="module" src="/src/main.ts"></script>
+      <div class="mm-hero-text">
+        <p class="mm-hand mm-up" style="--d: 0.1s">for the moments you never want to lose</p>
+        <h1 class="mm-hero-title">
+          <span class="mm-up" style="--d: 0.25s">Some moments</span><br />
+          <span class="mm-up" style="--d: 0.4s">deserve to</span>
+          <em class="mm-up" style="--d: 0.55s">stay.</em>
+        </h1>
+        <p class="mm-hero-lead mm-up" style="--d: 0.75s">
+          We turn a photo of the ones you love into a painted memory. Something to hold, to give, and to keep for years.
+        </p>
+        <a href="#themes" class="mm-cta mm-up" style="--d: 0.9s">
+          Make memories
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
+        </a>
+      </div>
+      <div class="mm-cue" aria-hidden="true"><div></div></div>
+    </section>
+
+    <section class="mm-moments" aria-label="Moments">
+      <div class="mm-wrap">
+        <p class="mm-moments-list">
+          <span class="mm-reveal">The first snow.</span>
+          <span class="mm-reveal" style="--o: 0.75">The Sunday naps.</span>
+          <span class="mm-reveal" style="--o: 0.55">The late-night talks.</span>
+          <em class="mm-reveal">The one who always waits at the door.</em>
+        </p>
+        <p class="mm-moments-lead mm-reveal">
+          These are the things we remember. Not the day, not the place. The feeling. We help you keep it somewhere you'll see it every day.
+        </p>
+      </div>
+      <div class="mm-marquee" aria-hidden="true">
+        <div>
+          <span>first steps · the day we met · Sunday naps · road trips · the first snow · grandma's kitchen · our song · late-night talks · muddy paws ·&#160;</span>
+          <span>first steps · the day we met · Sunday naps · road trips · the first snow · grandma's kitchen · our song · late-night talks · muddy paws ·&#160;</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="mm-how" aria-labelledby="how-title">
+      <div class="mm-wrap mm-wrap-wide">
+        <h2 id="how-title" class="mm-h2">How a moment becomes <em>a memory</em></h2>
+        <ol class="mm-steps">
+          <li class="mm-reveal">
+            <div class="mm-step-art mm-step-photo">
+              <div class="mm-photo-card">
+                <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="12" cy="12" r="3.5" /><path d="M8 5l1.5-2h5L16 5" /></svg>
+              </div>
+            </div>
+            <span class="mm-hand">one</span>
+            <h3>Share a photo</h3>
+            <p>A favourite one from your phone. That's all we need.</p>
+          </li>
+          <li class="mm-reveal" style="--d: 0.1s">
+            <div class="mm-step-art" style="background: var(--pink)">
+              <img src="/examples/example-hat-scarf.webp" alt="A pet photo painted as a watercolor" />
+            </div>
+            <span class="mm-hand">two</span>
+            <h3>We paint it</h3>
+            <p>In about half a minute, your photo becomes a soft watercolor.</p>
+          </li>
+          <li class="mm-reveal" style="--d: 0.2s">
+            <div class="mm-step-art mm-step-product">
+              <img src="/products/mug.jpg" alt="The painting on a mug" />
+            </div>
+            <span class="mm-hand">three</span>
+            <h3>Keep it close</h3>
+            <p>On the cup you reach for every morning, the pillow on the sofa, the shirt they always borrow.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="themes" class="mm-themes" aria-labelledby="themes-title">
+      <div class="mm-wrap mm-wrap-wide">
+        <p class="mm-hand mm-center">let's begin</p>
+        <h2 id="themes-title" class="mm-h2 mm-themes-title">What memories do you<br />want to <em>make?</em></h2>
+        <p class="mm-themes-lead">Pick who it's about. We'll guide you from there.</p>
+
+        <div class="mm-theme-grid">
+          <a href="./builder.html" class="mm-theme-pets" aria-label="Pets: start making memories">
+            <img src="/examples/example-hat-scarf.webp" alt="" />
+            <span class="mm-ready"><span></span>Ready now</span>
+            <span class="mm-theme-name">Pets</span>
+            <span class="mm-theme-text">For the ones with paws, whiskers and the biggest hearts.</span>
+            <span class="mm-theme-go">
+              Start with your pet
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            </span>
+          </a>
+
+          <ul class="mm-soon" aria-label="Coming soon">
+            <li aria-disabled="true">
+              <div class="mm-soon-top">
+                <span class="mm-soon-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.3 5.9.9-4.2 4.1 1 5.8L12 16.4 6.7 19.1l1-5.8L3.5 9.2l5.9-.9L12 3Z" /></svg></span>
+                <span class="mm-soon-badge">Coming soon</span>
+              </div>
+              <div><div class="mm-soon-name">Kids</div><div class="mm-soon-text">First steps, gap-toothed smiles, the drawings on the fridge.</div></div>
+            </li>
+            <li aria-disabled="true">
+              <div class="mm-soon-top">
+                <span class="mm-soon-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm8 1a3 3 0 1 0 0-6M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M17 14c2.5.3 4 2.6 4 6" /></svg></span>
+                <span class="mm-soon-badge">Coming soon</span>
+              </div>
+              <div><div class="mm-soon-name">Friends</div><div class="mm-soon-text">The ones who knew you before you knew yourself.</div></div>
+            </li>
+            <li aria-disabled="true">
+              <div class="mm-soon-top">
+                <span class="mm-soon-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5C7 16.6 3 13.3 3 8.9 3 6.2 5.1 4 7.7 4c1.8 0 3.3.9 4.3 2.4C13 4.9 14.5 4 16.3 4 18.9 4 21 6.2 21 8.9c0 4.4-4 7.7-9 11.6Z" /></svg></span>
+                <span class="mm-soon-badge">Coming soon</span>
+              </div>
+              <div><div class="mm-soon-name">Love</div><div class="mm-soon-text">Your person, your story, your song.</div></div>
+            </li>
+            <li aria-disabled="true">
+              <div class="mm-soon-top">
+                <span class="mm-soon-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7M5 9.5V20h14V9.5M10 20v-5h4v5" /></svg></span>
+                <span class="mm-soon-badge">Coming soon</span>
+              </div>
+              <div><div class="mm-soon-name">Family</div><div class="mm-soon-text">Everyone around the table, all at once.</div></div>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <footer class="mm-footer">[your shop] · made with care, printed in the EU and US · <a href="mailto:[contact email]">Contact</a></footer>
+    <script type="module" src="/src/landing.ts"></script>
   </body>
 </html>

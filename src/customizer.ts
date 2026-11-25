@@ -19,6 +19,7 @@ import { cutout } from './petPhoto';
 import { Compositor, flatRect, loadMockup, type LoadedMockup, type View } from './photoMockup';
 import { aiEnabled, aiErrorMessage, illustrate, AiError } from './ai';
 import { preloadTurnstile } from './turnstile';
+import { GIFTS, LINE_SUGGESTIONS, SHOP } from './shop';
 
 export interface Personalization {
   templateId: string;
@@ -32,9 +33,39 @@ export interface Personalization {
   printful: { product: number; variant: number; files: { placement: string; blob: Blob; width: number; height: number }[] };
 }
 
-export interface CustomizerOptions {
-  onAddToCart?: (p: Personalization) => void | Promise<void>;
+/** What the customer filled in at checkout. */
+export interface Checkout {
+  recipient: 'them' | 'me';
+  delivery: string;
+  name: string;
+  street: string;
+  postcode: string;
+  city: string;
+  country: string;
+  email: string;
+  note: string;
 }
+
+export interface CustomizerOptions {
+  /**
+   * "Pay": place the order. Resolves when it's placed (the thank-you screen then shows `html`, if given); throws to
+   * show an error. `progress` shows a status line while it runs.
+   */
+  onCheckout?: (p: Personalization, c: Checkout, progress: (text: string) => void) => Promise<{ html?: string } | void>;
+  /** Label of the pay button (default "Pay [TOTAL]"). */
+  payLabel?: string;
+  /** Small print under the checkout summary. */
+  payNote?: string;
+}
+
+/** The builder's steps. Everything after "Photo" needs the customer's painted pet. */
+const STEPS = ['Photo', 'Style', 'Words', 'Gift', 'Checkout'];
+const DONE = STEPS.length;
+/** Card colour behind each painting style (Christmas pet template). */
+const STYLE_BG: Record<string, string> = { 'hat-scarf': 'var(--pink)', 'hat-lights': 'var(--butter)', none: 'var(--mint)' };
+const PAW =
+  '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><ellipse cx="7" cy="9" rx="2" ry="2.6"/><ellipse cx="12" cy="6.5" rx="2" ry="2.6"/><ellipse cx="17" cy="9" rx="2" ry="2.6"/><path d="M12 11c-3 0-6 3.6-6 6.2 0 1.6 1.4 2.3 3 2.3 1.2 0 2-.6 3-.6s1.8.6 3 .6c1.6 0 3-.7 3-2.3C18 14.6 15 11 12 11Z"/></svg>';
+const COUNTRIES = ['Slovenia', 'Austria', 'Croatia', 'Germany', 'Italy', 'United States'];
 
 const ICONS: Record<string, string> = {
   zoomIn: '<circle cx="10" cy="10" r="6.5"/><path d="M15 15l5 5M10 7v6M7 10h6"/>',
@@ -49,6 +80,8 @@ const ICONS: Record<string, string> = {
   mug: '<path d="M5 6h11v11a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z"/><path d="M16 9h1.5a2.5 2.5 0 0 1 0 5H16"/>',
   pillow: '<path d="M4 5q8 2 16 0q-2 7 0 14q-8-2-16 0q2-7 0-14z"/>',
   tshirt: '<path d="M9 4l-5 3 2 4 2-1v10h8V10l2 1 2-4-5-3a3 3 0 0 1-6 0z"/>',
+  upload: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
 };
 const icon = (k: string) =>
   `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]}</svg>`;
@@ -59,12 +92,10 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 /** The three things on a print that the customer can move, resize and rotate independently. */
 type El = 'pet' | 'name' | 'greeting';
 type TextEl = Exclude<El, 'pet'>;
-// Texts are named by position (Text 1 = top, Text 2 = under the pet), not by purpose: they come prefilled with a
-// greeting and the pet's name, but the customer can write anything in them (or switch them off).
+// Two texts: a line above the pet (prefilled with a greeting) and the pet's name under it. An empty text is left off.
 const ELS: El[] = ['pet', 'greeting', 'name'];
 const TEXTS: TextEl[] = ['greeting', 'name'];
-const EL_LABEL: Record<El, string> = { pet: 'Pet', greeting: 'Text 1', name: 'Text 2' };
-const TEXT_HINT: Record<TextEl, string> = { greeting: 'e.g. a greeting', name: "e.g. your pet's name" };
+const EL_LABEL: Record<El, string> = { pet: 'Pet', greeting: 'Line above', name: 'Name' };
 
 interface Face {
   face: Konva.Group;
@@ -100,6 +131,8 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     style: tpl.defaultStyle,
     photo: undefined as File | undefined,
     photoThumb: '',
+    /** Using our example dog (no AI): its illustrations are the template's example pictures. */
+    example: false,
     /** Finished illustrations (background removed) per style id, for the current photo. Shared by all products. */
     illustrations: {} as Record<string, HTMLCanvasElement>,
     /** Last illustration shown, kept on screen while another style is being painted. */
@@ -113,17 +146,37 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
   };
   const own = () => state.illustrations[state.style];
 
-  root.classList.add('pc');
+  const base = import.meta.env.BASE_URL;
+  const gift = (f: string) => GIFTS[f] ?? { name: familyProducts(f)[0].label, desc: '', photo: '' };
+  const field = (label: string, name: string, attrs: string, span = true) =>
+    `<label class="mb-field-sm${span ? ' mb-span2' : ''}"><span${name === 'name' ? ' data-name-label' : ''}>${label}</span><input class="mb-input" name="${name}" ${attrs}></label>`;
+  root.classList.add('mb');
   root.innerHTML = `
-    <div class="pc-preview">
-      <div class="pc-head">
-        <div class="pc-products" role="tablist" aria-label="Product">
-          ${families.map((f) => familyProducts(f)[0]).map((p) => `<button type="button" role="tab" data-product="${p.family}"><canvas class="pc-thumb" aria-hidden="true"></canvas>${icon(p.mockup)}<span>${esc(p.label)}</span></button>`).join('')}
-        </div>
-      </div>
-      <div data-panel="edit">
+    <header class="mb-top">
+      <a class="mb-back" href="${base}#themes">${icon('left')}Memories</a>
+      <span class="mb-theme">${PAW}Pets</span>
+      <nav class="mb-steps" aria-label="Steps">
+        ${STEPS.map((s, k) => `<button type="button" data-go="${k}" aria-label="${k + 1} ${s}">${k + 1}<span> ${s}</span></button>`).join('')}
+      </nav>
+    </header>
+    <div class="mb-main">
+    <section class="mb-preview" aria-label="Live preview">
+      <div class="mb-stage-box">
         <div class="pc-stage" tabindex="0" aria-label="Product preview. Drag the design. Arrow keys move it, plus and minus zoom."></div>
-        <p class="pc-hint"><span class="pc-hint-mouse">Click the pet or a text to select it. Drag to move it, drag a corner to resize, or use the buttons below.</span><span class="pc-hint-touch">Tap the pet or a text to select it. Drag to move it, pinch to resize, or use the buttons below.</span></p>
+        <span class="mb-example" hidden>Example · your pet goes here</span>
+        <div class="mb-painting" role="status" hidden>
+          <div class="mb-sweep" aria-hidden="true"></div>
+          <p class="mb-painting-msg"></p>
+          <div class="mb-bar" aria-hidden="true"><div></div></div>
+        </div>
+        <div class="mb-confetti" aria-hidden="true"></div>
+      </div>
+      <div class="pc-products" role="tablist" aria-label="Product">
+        ${families.map((f) => `<button type="button" role="tab" data-product="${f}">${esc(familyProducts(f)[0].label)}</button>`).join('')}
+      </div>
+      <details class="mb-adjust">
+        <summary>Adjust the layout</summary>
+        <p class="pc-hint"><span class="pc-hint-mouse">Click the pet or a text on the product to select it. Drag to move it, drag a corner to resize, or use the buttons below.</span><span class="pc-hint-touch">Tap the pet or a text on the product to select it. Drag to move it, pinch to resize, or use the buttons below.</span></p>
         <div class="pc-els" role="radiogroup" aria-label="What to edit">
           <span>Edit:</span>
           ${ELS.map((el) => `<button type="button" role="radio" data-el="${el}">${EL_LABEL[el]}</button>`).join('')}
@@ -142,29 +195,131 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
           <button type="button" data-tool="mirror">${icon('mirror')}<span>Mirror pet</span></button>
           <button type="button" data-tool="reset"><span>Reset positions</span></button>
         </div>
+      </details>
+    </section>
+
+    <form class="mb-card" autocomplete="on" novalidate>
+      <div class="mb-step" data-step="0">
+        <h1 class="mb-h1">Start with a photo<br>of your <em>best friend</em></h1>
+        <p class="mb-lead">We'll paint them as a soft watercolor. It takes about half a minute.</p>
+        <div class="pc-pet"></div>
+        <ul class="mb-tips">
+          <li>Their whole body in the photo, ears and paws too</li>
+          <li>Daylight, nice and sharp</li>
+          <li>Your photo is only used to paint your gift</li>
+        </ul>
       </div>
-    </div>
-    <form class="pc-panel" autocomplete="off">
-      <fieldset><legend>Your pet</legend><div class="pc-pet"></div></fieldset>
-      <fieldset><legend>Style</legend><div class="pc-styles"></div><div class="pc-ai"></div><div class="pc-botcheck"></div></fieldset>
-      <fieldset data-section="size" hidden><legend>Size</legend><div class="pc-sizes" role="radiogroup" aria-label="Size"></div></fieldset>
-      <fieldset data-section="background"><legend>Background</legend><div class="pc-swatches" data-field="background"></div></fieldset>
-      <fieldset data-section="shirt" hidden><legend>Shirt color</legend><div class="pc-colors pc-shirt-colors" data-field="shirtColor"></div></fieldset>
-      ${TEXTS.map(
-          // A disabled fieldset disables everything inside except its legend, so the on/off switch keeps working.
-          (el) => `<fieldset class="pc-text" data-section="${el}">
-        <legend><label class="pc-switch"><input type="checkbox" role="switch" data-toggle="${el}" checked><span class="pc-switch-ui" aria-hidden="true"></span><span>${EL_LABEL[el]}</span></label></legend>
-        <input type="text" class="pc-input" data-text="${el}" maxlength="28" placeholder="${TEXT_HINT[el]}" aria-label="${EL_LABEL[el]}">
-        <div class="pc-fonts" role="radiogroup" aria-label="Font">${tpl.fonts.map((f) => `<button type="button" role="radio" data-font="${esc(f)}" style="font-family:'${esc(f)}'">${esc(f)}</button>`).join('')}</div>
-        <div class="pc-colors" role="radiogroup" aria-label="Text color">${tpl.textColors.map((c) => `<button type="button" role="radio" data-color="${c}" style="--c:${c}" aria-label="Color ${c}"></button>`).join('')}</div>
-      </fieldset>`,
-        ).join('')}
-      <div class="pc-actions">
-        <button type="button" class="pc-btn pc-btn-ghost" data-action="download">Download print file</button>
-        <button type="button" class="pc-btn" data-action="cart">Add to cart</button>
+
+      <div class="mb-step" data-step="1" hidden>
+        <h1 class="mb-h1">How should we<br>paint <em><span data-pet-name="them"></span>?</em></h1>
+        <p class="mb-lead" data-styles-lead></p>
+        <div class="pc-styles"></div>
+        <div class="pc-ai"></div>
+        <div class="pc-botcheck"></div>
+        <div class="mb-field" data-section="background">
+          <div class="mb-label">Background</div>
+          <div class="pc-swatches" data-field="background"></div>
+        </div>
       </div>
-      <p class="pc-actions-msg" role="status"></p>
-    </form>`;
+
+      <div class="mb-step" data-step="2" hidden>
+        <h1 class="mb-h1">Add the <em>words</em></h1>
+        <div class="mb-words">
+          <label class="mb-field"><span class="mb-label">Their name</span>
+            <input type="text" class="mb-input" data-text="name" maxlength="28" placeholder="e.g. Luna" autocomplete="off"></label>
+          <div class="mb-field">
+            <label class="mb-field"><span class="mb-label">A line above them</span>
+              <input type="text" class="mb-input" data-text="greeting" maxlength="28" placeholder="e.g. Merry Christmas" autocomplete="off"></label>
+            <div class="mb-chips">${LINE_SUGGESTIONS.map((t) => `<button type="button" data-suggest="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+          </div>
+          <p class="mb-note">Leave a field empty to leave it off.</p>
+          <div class="mb-field">
+            <div class="mb-label">Lettering</div>
+            <div class="mb-fonts" role="radiogroup" aria-label="Lettering">${tpl.fonts.map((f) => `<button type="button" role="radio" data-font="${esc(f)}" style="font-family:'${esc(f)}'" aria-label="${esc(f)}"></button>`).join('')}</div>
+          </div>
+          <div class="mb-field">
+            <div class="mb-label">Colour <span class="mb-label-note" data-ink-note></span></div>
+            <div class="mb-swatch-row" role="radiogroup" aria-label="Text colour">${tpl.textColors.map((c) => `<button type="button" role="radio" data-color="${c}" style="--c:${c}" aria-label="Colour ${c}"></button>`).join('')}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mb-step" data-step="3" hidden>
+        <h1 class="mb-h1">Where will you<br><em>keep it?</em></h1>
+        <div class="mb-gifts">
+          ${families
+            .map((f) => {
+              const g = gift(f);
+              return `<button type="button" class="mb-gift" data-product="${f}">
+            <span class="mb-gift-img">${g.photo ? `<img src="${base}${g.photo}" alt="">` : ''}<canvas class="pc-thumb" aria-hidden="true"></canvas></span>
+            <span class="mb-gift-body"><b>${esc(g.name)}</b><small>${esc(g.desc)}</small></span>
+            <span class="mb-gift-price" data-price="${f}"></span>
+          </button>`;
+            })
+            .join('')}
+        </div>
+        <div class="mb-field" data-section="size" hidden>
+          <div class="mb-label">Size</div>
+          <div class="pc-sizes" role="radiogroup" aria-label="Size"></div>
+        </div>
+        <div class="mb-field" data-section="shirt" hidden>
+          <div class="mb-label">Colour · <span data-shirt-label></span></div>
+          <div class="mb-swatch-row" data-field="shirtColor" role="radiogroup" aria-label="Shirt colour"></div>
+        </div>
+        <p class="mb-note" data-section="pillow" hidden>18″ × 18″, soft and washable. The painting is on the front, the pattern continues on the back.</p>
+      </div>
+
+      <div class="mb-step" data-step="4" hidden>
+        <h1 class="mb-h1">Almost <em>theirs</em></h1>
+        <div class="mb-field">
+          <div class="mb-label">Who's it for?</div>
+          <div class="mb-choice2" role="radiogroup" aria-label="Who's it for?">
+            <button type="button" role="radio" data-recipient="them"><b>Send it to them</b><small>Gift-ready, no price inside</small></button>
+            <button type="button" role="radio" data-recipient="me"><b>Send it to me</b><small>I’ll wrap it myself</small></button>
+          </div>
+        </div>
+        <div class="mb-field">
+          <div class="mb-label">When should it arrive?</div>
+          <div class="mb-speeds" role="radiogroup" aria-label="Delivery">
+            ${SHOP.delivery.map((d) => `<button type="button" role="radio" data-delivery="${d.id}"><span><b>${esc(d.title)}</b><small>${esc(d.text)}</small></span><span>${esc(d.price)}</span></button>`).join('')}
+          </div>
+        </div>
+        <div class="mb-address">
+          ${field('Their full name', 'name', 'autocomplete="name" required')}
+          ${field('Street and number', 'street', 'autocomplete="street-address" required')}
+          ${field('Postcode', 'postcode', 'autocomplete="postal-code" required', false)}
+          ${field('City', 'city', 'autocomplete="address-level2" required', false)}
+          <label class="mb-field-sm mb-span2"><span>Country</span><select class="mb-input" name="country" autocomplete="country-name">${COUNTRIES.map((c) => `<option>${c}</option>`).join('')}</select></label>
+          ${field('Your email, for tracking', 'email', 'type="email" autocomplete="email" required')}
+          <label class="mb-field-sm mb-span2"><span>A note in the box <span class="mb-label-note">(optional)</span></span><textarea class="mb-input" name="note" rows="2" maxlength="300" placeholder="Merry Christmas! Love, …"></textarea></label>
+        </div>
+        <div class="mb-summary">
+          <span data-sum="product"></span><span data-sum="product-price"></span>
+          <span data-sum="delivery"></span><span data-sum="delivery-price"></span>
+          <b>Total</b><b>${esc(SHOP.total)}</b>
+        </div>
+        ${opts.payNote ? `<p class="mb-note">${esc(opts.payNote)}</p>` : ''}
+      </div>
+
+      <div class="mb-step mb-done" data-step="${DONE}" hidden>
+        <div class="mb-tick"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS.check}</svg></div>
+        <h1 class="mb-h1"><span data-pet-name-s="Your"></span> memory<br>is <em>on its way.</em></h1>
+        <p class="mb-lead">We're printing it now. You'll get an email with tracking as soon as it ships.</p>
+        <div class="mb-done-extra"></div>
+        <div class="mb-done-actions">
+          <a class="mb-btn" href="${base}#themes">Make another memory</a>
+          <button type="button" class="mb-link" data-restart>Start over with this photo</button>
+          <button type="button" class="mb-link" data-action="download">Download the print file</button>
+        </div>
+      </div>
+
+      <div class="mb-nav">
+        <button type="button" class="mb-btn-quiet" data-nav="back">Back</button>
+        <p class="mb-nav-msg" role="status"></p>
+        <button type="button" class="mb-btn" data-nav="next">Continue</button>
+      </div>
+    </form>
+    </div>`;
 
   const $ = <T extends Element = HTMLElement>(sel: string) => root.querySelector(sel) as T;
 
@@ -352,15 +507,18 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     void applyBackground();
     // UI that depends on the product
     root.querySelectorAll<HTMLButtonElement>('[data-product]').forEach((b) => {
-      b.classList.toggle('is-active', b.dataset.product === P.family);
-      b.setAttribute('aria-selected', String(b.dataset.product === P.family));
+      const on = b.dataset.product === P.family;
+      b.classList.toggle('is-active', on);
+      b.setAttribute(b.getAttribute('role') === 'tab' ? 'aria-selected' : 'aria-pressed', String(on));
     });
     $<HTMLElement>('[data-section=background]').hidden = !P.background;
     $<HTMLElement>('[data-section=shirt]').hidden = !P.colors;
+    $<HTMLElement>('[data-section=pillow]').hidden = P.mockup !== 'pillow';
+    renderPrices();
     renderSizes();
     syncPanel();
     layout();
-    select(state.selected);
+    select(state.selected, selFace >= 0 ? lastVisible() : -1);
   }
 
   // ---------- pet illustration (identical on every face) ----------
@@ -385,9 +543,9 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     g.add(flip);
 
     if (pending) {
-      const msg = state.busy ? 'Painting your pet…' : state.error ? 'Not painted yet' : '';
+      const msg = state.busy ? '' : state.error ? 'Not painted yet' : ''; // while painting, the overlay says so
       if (msg) {
-        const t = new Konva.Text({ name: 'placeholder', text: msg, fontSize: 70, fontFamily: 'Fredoka', fill: '#7d7067', align: 'center' });
+        const t = new Konva.Text({ name: 'placeholder', text: msg, fontSize: 70, fontFamily: 'Figtree', fill: '#5f6e64', align: 'center' });
         t.offset({ x: t.width() / 2, y: t.height() / 2 });
         g.add(t);
       }
@@ -454,7 +612,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
       b.classList.toggle('is-active', b.dataset.el === el);
       b.setAttribute('aria-checked', String(b.dataset.el === el));
     });
-    root.querySelectorAll<HTMLElement>('.pc-text').forEach((f) => f.classList.toggle('is-editing', f.dataset.section === el));
+    root.querySelectorAll<HTMLElement>('[data-text]').forEach((f) => f.classList.toggle('is-editing', f.dataset.text === el));
     mirrorBtn.hidden = el !== 'pet';
     uiLayer.batchDraw();
   }
@@ -466,7 +624,10 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     const el = n.getAttr('el') as El;
     return [el, faces.findIndex((f) => f.els[el] === n)];
   }
-  const openUpload = () => root.querySelector<HTMLInputElement>('input[type=file][data-photo]')?.click();
+  const openUpload = () => {
+    go(0);
+    root.querySelector<HTMLInputElement>('input[type=file][data-photo]')?.click();
+  };
 
   stage.on('click tap', (e) => {
     const hit = hitEl(e.target);
@@ -482,7 +643,9 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
   // Double-click a text to type in it.
   stage.on('dblclick dbltap', (e) => {
     const el = hitEl(e.target)?.[0];
-    if (el && el !== 'pet') $<HTMLInputElement>(`[data-text=${el}]`).focus();
+    if (!el || el === 'pet' || !own()) return;
+    go(2);
+    $<HTMLInputElement>(`[data-text=${el}]`).focus();
   });
   stage.on('mouseover', (e) => (stageEl.style.cursor = hitEl(e.target) ? 'move' : ''));
   stage.on('mouseout', () => (stageEl.style.cursor = ''));
@@ -569,7 +732,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     const cw = stageEl.clientWidth;
     if (!cw) return; // not visible yet
     const single = cw < 520;
-    const ch = Math.round(cw * (single ? 0.95 : 0.6));
+    const ch = Math.round(cw * (single ? 0.8 : 0.6));
     stage.size({ width: cw, height: ch });
     if (!faces.length) return; // product not set up yet
     const m = loaded.get(P.id);
@@ -677,7 +840,6 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
   const thumbLayer = new Konva.Layer();
   new Konva.Stage({ container: document.createElement('div'), width: 1, height: 1 }).add(thumbLayer);
   const thumbCompositor = new Compositor();
-  const productsEl = $('.pc-products');
   const THUMB = 120; // css px (square)
   let thumbTimer = 0;
   let thumbRun = 0;
@@ -690,7 +852,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
 
   async function renderThumbs() {
     const on = showThumbs();
-    productsEl.classList.toggle('has-thumbs', on);
+    root.classList.toggle('has-thumbs', on);
     if (!on) return;
     const run = ++thumbRun;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -715,10 +877,11 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
       f.face.destroy();
       const shirt = p.colors?.find((c) => c.id === state.shirtColor);
       const out = thumbCompositor.render(m, [view], [print], THUMB, THUMB, dpr, shirt && shirt.id !== 'white' ? shirt.hex : undefined, [[x0 / fw, x1 / fw]]);
-      const c = productsEl.querySelector<HTMLCanvasElement>(`[data-product="${p.family}"] .pc-thumb`)!;
-      c.width = out.width;
-      c.height = out.height;
-      c.getContext('2d')!.drawImage(out, 0, 0);
+      root.querySelectorAll<HTMLCanvasElement>(`[data-product="${p.family}"] .pc-thumb`).forEach((c) => {
+        c.width = out.width;
+        c.height = out.height;
+        c.getContext('2d')!.drawImage(out, 0, 0);
+      });
     }
   }
 
@@ -766,74 +929,203 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     };
   }
 
-  // ---------- panel ----------
+  // ---------- panel (the steps on the right) ----------
+  const card = $<HTMLFormElement>('.mb-card');
   const petEl = $('.pc-pet');
   const stylesEl = $('.pc-styles');
   const aiEl = $('.pc-ai');
-  const actionsMsg = $('.pc-actions-msg');
+  const wordsEl = $('.mb-words');
+  const navMsg = $('.mb-nav-msg');
+  const nextBtn = $<HTMLButtonElement>('[data-nav=next]');
+  const backBtn = $<HTMLButtonElement>('[data-nav=back]');
+  const stepEls = [...root.querySelectorAll<HTMLElement>('.mb-step')];
+  const stepBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-go]')];
+  const NEXT = ['Continue', 'Continue to words', 'Continue to gift', 'Continue to checkout', opts.payLabel ?? `Pay ${SHOP.total}`];
+  let step = 0;
+  /** Furthest step reached (the step buttons at the top can jump back to any step up to here). */
+  let maxStep = 0;
+  let paying = false;
+  const checkout = { recipient: 'them' as Checkout['recipient'], delivery: SHOP.delivery[0].id };
+
+  const petName = () => state.text.name.value.trim();
+  const say = (text: string, error = false) => {
+    navMsg.textContent = text;
+    navMsg.classList.toggle('is-error', error);
+  };
+
+  function go(k: number) {
+    if (k > 0 && k < DONE && !own()) return;
+    step = k;
+    maxStep = Math.max(maxStep, Math.min(k, DONE - 1));
+    stepEls.forEach((el) => (el.hidden = Number(el.dataset.step) !== k));
+    say('');
+    if (k === DONE - 1) renderSummary();
+    renderNav();
+    // On a phone the steps are under the preview: bring the new step into view.
+    if (card.getBoundingClientRect().top < 0) card.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  function renderNav() {
+    stepBtns.forEach((b, k) => {
+      b.disabled = step === DONE || paying || k > maxStep || (k > 0 && !own());
+      b.classList.toggle('is-current', k === step);
+      b.classList.toggle('is-reached', k <= maxStep);
+      if (k === step) b.setAttribute('aria-current', 'step');
+      else b.removeAttribute('aria-current');
+    });
+    // Until there's a painted pet the photo picker is the only action, so there's no (disabled) Continue bar.
+    $('.mb-nav').hidden = step === DONE || (step === 0 && !own());
+    backBtn.hidden = step === 0;
+    nextBtn.textContent = NEXT[Math.min(step, NEXT.length - 1)];
+    nextBtn.disabled = paying || state.busy || !own();
+  }
+
+  /** The pet's name in headings ("How should we paint Luna?"). */
+  function renderNames() {
+    const n = petName();
+    root.querySelectorAll<HTMLElement>('[data-pet-name]').forEach((e) => (e.textContent = n || e.dataset.petName!));
+    root.querySelectorAll<HTMLElement>('[data-pet-name-s]').forEach((e) => (e.textContent = n ? `${n}’s` : e.dataset.petNameS!));
+    root.querySelectorAll<HTMLButtonElement>('[data-font]').forEach((b) => (b.textContent = n || 'Luna'));
+  }
 
   function renderPetPanel() {
-    const text = state.busy ? state.busyMsg : state.photo ? 'Change photo' : "Upload your pet's photo";
+    if (!state.photo) {
+      petEl.innerHTML = `
+        <label class="mb-drop">
+          <input class="mb-file" type="file" accept="image/*" data-photo>
+          <span class="mb-drop-icon">${icon('upload')}</span>
+          <b>Choose a photo</b>
+          <small>JPG or PNG from your phone or computer</small>
+        </label>
+        <button type="button" class="mb-btn-outline" data-example>No photo handy? Try our example dog</button>`;
+      return;
+    }
+    const status = state.busy
+      ? `<span>Painting… <span data-pct>0</span>%</span>`
+      : state.error
+        ? `<span class="is-error">${esc(state.error)}</span>`
+        : own()
+          ? `<span class="is-ok">${state.example ? 'Our example dog ✓' : 'Painted ✓'}</span>`
+          : '<span>Not painted yet</span>';
+    const retry = !state.busy && !own() && !state.example && state.triesLeft > 0;
     petEl.innerHTML = `
-      <label class="pc-upload ${state.busy ? 'processing' : state.photo ? 'ready' : ''}">
-        <input type="file" accept="image/*" data-photo hidden ${state.busy ? 'disabled' : ''}>
-        ${state.photoThumb ? `<img src="${state.photoThumb}" alt="">` : '<span class="pc-upload-icon">＋</span>'}
-        <span class="pc-upload-body">
-          <span class="pc-upload-text">${esc(text)}</span>
-          ${state.busy ? '' : '<small class="pc-upload-tip">Tip: a sharp photo showing your whole pet works best. Ears, paws or tail cut off in the photo stay cut off.</small>'}
-        </span>
-      </label>`;
+      <div class="mb-photo">
+        <img src="${state.photoThumb}" alt="Your photo">
+        <div class="mb-photo-text"><b>${esc(state.example ? 'example-dog.jpg' : state.photo.name || 'Your photo')}</b>${status}</div>
+        <label class="mb-btn-outline mb-btn-sm${state.busy ? ' is-disabled' : ''}"><input class="mb-file" type="file" accept="image/*" data-photo ${state.busy ? 'disabled' : ''}>Change</label>
+      </div>
+      ${retry ? '<button type="button" class="mb-btn-outline" data-ai="paint">Try again</button>' : ''}`;
   }
+
+  // Style cards show the customer's own painting once it exists (data URLs cached per canvas).
+  const dataUrls = new WeakMap<HTMLCanvasElement, string>();
+  const dataUrl = (c: HTMLCanvasElement) => {
+    if (!dataUrls.has(c)) dataUrls.set(c, c.toDataURL('image/png'));
+    return dataUrls.get(c)!;
+  };
 
   function renderStyles() {
     stylesEl.innerHTML = tpl.styles
       .map((s) => {
-        const done = !!state.illustrations[s.id];
-        return `<button type="button" data-style="${s.id}" class="${s.id === state.style ? 'is-active' : ''}" aria-pressed="${s.id === state.style}">
-          <img src="${s.example}" alt=""><span>${esc(s.label)}</span>${state.photo && done ? '<i aria-label="ready">✓</i>' : ''}
+        const on = s.id === state.style;
+        const done = state.illustrations[s.id];
+        const tag =
+          on && state.busy ? 'Painting…'
+          : on && done ? 'On your gift'
+          : done ? (state.example ? 'Example' : 'Painted · free')
+          : aiEnabled && state.triesLeft <= 0 ? 'No paintings left'
+          : 'Paint this style';
+        return `<button type="button" class="mb-style${on ? ' is-active' : ''}" data-style="${s.id}" aria-pressed="${on}" ${state.busy ? 'disabled' : ''}>
+          <span class="mb-style-art" style="background:${STYLE_BG[s.id] ?? 'var(--sand)'}"><img src="${done ? dataUrl(done) : s.example}" alt=""></span>
+          <span class="mb-style-body"><b>${esc(s.label)}</b><small>${tag}</small></span>
         </button>`;
       })
       .join('');
-    const canReroll = !!state.photo && !!own() && !state.busy && aiEnabled && state.triesLeft > 0;
+    $('[data-styles-lead]').textContent = state.example
+      ? 'This is our example dog. Go back to step 1 to paint your own pet.'
+      : aiEnabled
+        ? `Switching back to a style you've tried is free. ${state.triesLeft} ${state.triesLeft === 1 ? 'painting' : 'paintings'} left.`
+        : 'Switching back to a style you’ve tried is free.';
     const parts: string[] = [];
-    if (!state.photo) parts.push('<p class="pc-ai-note">Shown with an example pet. Upload a photo to paint your own.</p>');
-    if (state.busy) parts.push('<p class="pc-ai-note">Painting takes about 20–30 seconds.</p>');
-    if (state.error) parts.push(`<p class="pc-ai-msg">${esc(state.error)}</p>`);
-    if (state.photo && !state.busy && !own() && aiEnabled && state.triesLeft > 0)
-      parts.push(`<button type="button" class="pc-ai-btn" data-ai="paint"><span>✨ Paint this style</span><small>${state.triesLeft} left</small></button>`);
-    if (canReroll) parts.push(`<button type="button" class="pc-ai-btn pc-ai-btn-quiet" data-ai="paint"><span>↻ Paint again</span><small>${state.triesLeft} left</small></button>`);
-    if (state.photo && aiEnabled && state.triesLeft <= 0 && !state.busy) parts.push('<p class="pc-ai-note">No more paintings left for this photo today.</p>');
+    if (state.error) parts.push(`<p class="mb-error">${esc(state.error)}</p>`);
+    if (state.photo && !state.example && !state.busy && aiEnabled && state.triesLeft > 0)
+      parts.push(`<button type="button" class="mb-btn-outline mb-btn-sm" data-ai="paint">${own() ? '↻ Paint this style again' : '✨ Paint this style'}</button>`);
     aiEl.innerHTML = parts.join('');
   }
 
+  // Painting overlay on the preview: the AI takes 20–30 s, so the bar eases towards the end and messages change.
+  const overlay = $('.mb-painting');
+  const bar = $<HTMLElement>('.mb-bar > div');
+  const overlayMsg = $('.mb-painting-msg');
+  let paintTimer = 0;
+  function renderPainting() {
+    overlay.hidden = !state.busy;
+    clearInterval(paintTimer);
+    if (!state.busy) return;
+    const t0 = performance.now();
+    const who = petName() ? `${petName()}’s` : 'their';
+    const msgs = [`Looking for ${who} best side…`, 'Mixing the watercolours…', 'Painting the fur…', 'Adding the finishing touches…'];
+    const tick = () => {
+      const pct = Math.min(96, Math.round(100 * (1 - Math.exp((performance.now() - t0) / -11000))));
+      bar.style.width = `${pct}%`;
+      overlayMsg.textContent = msgs[Math.min(3, Math.floor(pct / 26))];
+      root.querySelectorAll('[data-pct]').forEach((e) => (e.textContent = String(pct)));
+    };
+    tick();
+    paintTimer = window.setInterval(tick, 250);
+  }
+
   function renderAll() {
+    $('.mb-example').hidden = !!state.photo;
     renderPetPanel();
     renderStyles();
+    renderPainting();
+    renderNav();
     rebuildPets();
   }
 
+  function renderPrices() {
+    root.querySelectorAll<HTMLElement>('[data-price]').forEach((e) => (e.textContent = SHOP.prices[state.familyPick[e.dataset.price!]] ?? ''));
+    const shirt = P.colors?.find((c) => c.id === state.shirtColor);
+    if (shirt) $('[data-shirt-label]').textContent = shirt.label;
+  }
+
   function syncPanel() {
-    root.querySelectorAll<HTMLButtonElement>('[data-field=background] button').forEach((b) => b.classList.toggle('is-active', b.dataset.v === state.background));
-    root.querySelectorAll<HTMLButtonElement>('[data-field=shirtColor] button').forEach((b) => b.classList.toggle('is-active', b.dataset.v === state.shirtColor));
-    root.querySelectorAll<HTMLElement>('.pc-text').forEach((fs) => {
-      const t = state.text[fs.dataset.section as TextEl];
-      fs.querySelectorAll<HTMLButtonElement>('[data-font]').forEach((b) => {
-        b.classList.toggle('is-active', b.dataset.font === t.font);
-        b.setAttribute('aria-checked', String(b.dataset.font === t.font));
-      });
-      const color = textColor(fs.dataset.section as TextEl, P);
-      fs.querySelectorAll<HTMLButtonElement>('[data-color]').forEach((b) => {
-        b.classList.toggle('is-active', b.dataset.color === color);
-        b.setAttribute('aria-checked', String(b.dataset.color === color));
-      });
-    });
+    const pressed = (b: HTMLButtonElement, on: boolean) => {
+      b.classList.toggle('is-active', on);
+      b.setAttribute(b.getAttribute('role') === 'radio' ? 'aria-checked' : 'aria-pressed', String(on));
+    };
+    root.querySelectorAll<HTMLButtonElement>('[data-field=background] button').forEach((b) => pressed(b, b.dataset.v === state.background));
+    root.querySelectorAll<HTMLButtonElement>('[data-field=shirtColor] button').forEach((b) => pressed(b, b.dataset.v === state.shirtColor));
+    // One lettering and one colour for both texts.
+    const t = state.text.name;
+    root.querySelectorAll<HTMLButtonElement>('[data-font]').forEach((b) => pressed(b, b.dataset.font === t.font));
+    const color = textColor('name', P);
+    root.querySelectorAll<HTMLButtonElement>('[data-color]').forEach((b) => pressed(b, b.dataset.color === color));
+    const shirt = P.colors?.find((c) => c.id === state.shirtColor);
+    $('[data-ink-note]').textContent = shirt && color === '#ffffff' && !t.picked ? `· white is used on the ${shirt.label.toLowerCase()} tee` : '';
+    root.querySelectorAll<HTMLButtonElement>('[data-recipient]').forEach((b) => pressed(b, b.dataset.recipient === checkout.recipient));
+    root.querySelectorAll<HTMLButtonElement>('[data-delivery]').forEach((b) => pressed(b, b.dataset.delivery === checkout.delivery));
+    $('[data-name-label]').textContent = checkout.recipient === 'them' ? 'Their full name' : 'Your full name';
+    renderPrices();
+  }
+
+  function renderSummary() {
+    const shirt = P.colors?.find((c) => c.id === state.shirtColor);
+    const option = shirt ? `${shirt.label}, ${state.shirtSize}` : (P.sizeLabel ?? (P.mockup === 'pillow' ? '18″ × 18″' : ''));
+    const who = petName() ? `${petName()}’s` : 'Your';
+    const d = SHOP.delivery.find((x) => x.id === checkout.delivery)!;
+    $('[data-sum=product]').textContent = `${who} ${P.label.toLowerCase()}${option ? ` · ${option}` : ''}`;
+    $('[data-sum=product-price]').textContent = SHOP.prices[P.id] ?? '';
+    $('[data-sum=delivery]').textContent = `${d.title} delivery`;
+    $('[data-sum=delivery-price]').textContent = d.price;
   }
 
   $('[data-field=background]').innerHTML = tpl.backgrounds
-    .map((b) => `<button type="button" data-v="${b.id}" title="${b.label}"><img src="${b.render(240, 200, 0.22)}" alt=""><span>${b.label}</span></button>`)
+    .map((b) => `<button type="button" data-v="${b.id}" aria-pressed="false"><img src="${b.render(240, 200, 0.22)}" alt=""><span>${b.label}</span></button>`)
     .join('');
   $('[data-field=shirtColor]').innerHTML = (tshirt?.colors ?? [])
-    .map((c) => `<button type="button" data-v="${c.id}" style="--c:${c.hex}" aria-label="${c.label}" title="${c.label}"></button>`)
+    .map((c) => `<button type="button" role="radio" data-v="${c.id}" style="--c:${c.hex}" aria-label="${c.label}" title="${c.label}"></button>`)
     .join('');
   root.querySelectorAll<HTMLInputElement>('[data-text]').forEach((i) => (i.value = state.text[i.dataset.text as TextEl].value));
 
@@ -844,6 +1136,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
       state.product = state.familyPick[b.dataset.product!];
       setupProduct();
       scheduleThumbs();
+      if (step === DONE - 1) renderSummary();
     }),
   );
 
@@ -854,6 +1147,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     const opts = fam.length > 1 ? fam.map((p) => [p.id, p.sizeLabel ?? p.label]) : (P.sizes ?? []).map((s) => [s, s]);
     const cur = fam.length > 1 ? P.id : state.shirtSize;
     $<HTMLElement>('[data-section=size]').hidden = opts.length < 2;
+    sizesEl.classList.toggle('is-wide', fam.length > 1);
     sizesEl.innerHTML = opts
       .map(([v, l]) => `<button type="button" role="radio" data-size="${esc(v)}" class="${v === cur ? 'is-active' : ''}" aria-checked="${v === cur}">${esc(l)}</button>`)
       .join('');
@@ -877,7 +1171,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     state.background = v;
     // Texts follow the background's matching colour, unless the customer picked one themselves.
     const color = tpl.backgrounds.find((b) => b.id === v)!.textColor;
-    for (const el of ['name', 'greeting'] as TextEl[]) {
+    for (const el of TEXTS) {
       if (state.text[el].picked) continue;
       state.text[el].color = color;
       applyText(el);
@@ -894,80 +1188,128 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     layout();
     scheduleThumbs();
   });
-  // Text sections: anything you do in one selects that text on the product, so you see what you're changing.
-  root.querySelectorAll<HTMLElement>('.pc-text').forEach((fs) => {
-    const el = fs.dataset.section as TextEl;
-    const t = state.text[el];
-    const chip = $<HTMLButtonElement>(`[data-el=${el}]`);
-    const pickThis = () => t.on && state.selected !== el && select(el);
-    fs.addEventListener('focusin', pickThis);
-    fs.addEventListener('pointerdown', pickThis);
-    fs.addEventListener('input', (e) => {
-      const i = e.target as HTMLInputElement;
-      if (i.dataset.text === undefined) return;
-      t.value = i.value;
-      applyText(el);
-    });
-    // On/off switch: off hides the text on the product but keeps what was typed, font and colour.
-    $<HTMLInputElement>(`[data-toggle=${el}]`).addEventListener('change', (e) => {
-      t.on = (e.target as HTMLInputElement).checked;
-      (fs as HTMLFieldSetElement).disabled = !t.on;
-      chip.disabled = !t.on;
-      applyText(el);
-      if (t.on) select(el);
-      else if (state.selected === el) select('pet', -1);
-    });
-    fs.addEventListener('click', async (e) => {
-      const b = (e.target as HTMLElement).closest('button');
-      if (b?.dataset.color) {
-        t.color = b.dataset.color;
-        t.picked = true;
-      } else if (b?.dataset.font) {
-        t.font = b.dataset.font;
-        await document.fonts.load(`80px "${t.font}"`);
-      } else return;
-      syncPanel();
-      applyText(el);
-    });
+
+  // Words: typing in a field selects that text on the product, so you see what you're changing.
+  wordsEl.addEventListener('input', (e) => {
+    const i = e.target as HTMLInputElement;
+    const el = i.dataset.text as TextEl | undefined;
+    if (!el) return;
+    state.text[el].value = i.value;
+    applyText(el);
+    if (el === 'name') renderNames();
   });
+  wordsEl.addEventListener('focusin', (e) => {
+    const el = (e.target as HTMLElement).dataset.text as TextEl | undefined;
+    if (el && state.selected !== el) select(el, -1);
+  });
+  wordsEl.addEventListener('click', async (e) => {
+    const b = (e.target as HTMLElement).closest('button');
+    if (!b) return;
+    if (b.dataset.suggest) {
+      state.text.greeting.value = $<HTMLInputElement>('[data-text=greeting]').value = b.dataset.suggest;
+      applyText('greeting');
+      return;
+    }
+    if (b.dataset.color) {
+      for (const el of TEXTS) Object.assign(state.text[el], { color: b.dataset.color, picked: true });
+    } else if (b.dataset.font) {
+      const font = b.dataset.font;
+      await document.fonts.load(`80px "${font}"`);
+      for (const el of TEXTS) state.text[el].font = font;
+    } else return;
+    syncPanel();
+    TEXTS.forEach(applyText);
+  });
+
+  // Checkout choices
+  card.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest('button');
+    if (b?.dataset.recipient) checkout.recipient = b.dataset.recipient as Checkout['recipient'];
+    else if (b?.dataset.delivery) checkout.delivery = b.dataset.delivery;
+    else return;
+    syncPanel();
+    renderSummary();
+  });
+  card.addEventListener('submit', (e) => e.preventDefault()); // Enter in a field must not reload the page
+
   petEl.addEventListener('change', (e) => {
     const t = e.target as HTMLInputElement;
     if (t.dataset.photo !== undefined && t.files?.[0]) void onUpload(t.files[0]);
   });
+  petEl.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    if (t.closest('[data-example]')) useExample();
+    else if (t.closest('[data-ai=paint]')) void paint(state.style);
+  });
 
   stylesEl.addEventListener('click', (e) => {
     const id = (e.target as HTMLElement).closest('button')?.dataset.style;
-    if (!id || id === state.style) return;
+    if (!id || id === state.style || state.busy) return;
     state.style = id;
     state.error = '';
     renderStyles();
     rebuildPets();
     // Paint the newly picked style automatically (once; cached afterwards).
-    if (state.photo && !own() && !state.busy) void paint(id);
+    if (state.photo && !own()) void paint(id);
+    else renderNav();
   });
   aiEl.addEventListener('click', (e) => {
     if ((e.target as HTMLElement).closest('[data-ai=paint]')) void paint(state.style);
   });
 
+  // Step navigation
+  stepBtns.forEach((b) => b.addEventListener('click', () => go(Number(b.dataset.go))));
+  backBtn.addEventListener('click', () => go(Math.max(0, step - 1)));
+  nextBtn.addEventListener('click', () => (step === DONE - 1 ? void pay() : go(step + 1)));
+  $('[data-restart]').addEventListener('click', () => {
+    $('.mb-done-extra').innerHTML = '';
+    go(1);
+  });
+
   // ---------- upload + AI ----------
+  const revokeThumb = () => state.photoThumb.startsWith('blob:') && URL.revokeObjectURL(state.photoThumb);
+
   async function onUpload(file: File) {
-    if (state.photoThumb) URL.revokeObjectURL(state.photoThumb);
+    revokeThumb();
     state.photo = file;
     state.photoThumb = URL.createObjectURL(file);
+    state.example = false;
     state.illustrations = {};
     state.lastShown = undefined;
     state.triesLeft = tpl.ai.triesPerPhoto;
     state.error = '';
-    actionsMsg.textContent = '';
+    say('');
     await paint(state.style);
   }
 
+  /** "Try our example dog": the template's example pictures stand in for the painting (no AI call). */
+  function useExample() {
+    revokeThumb();
+    state.photo = new File([], 'example-dog.jpg');
+    state.photoThumb = exampleImgs[state.style].src;
+    state.example = true;
+    state.error = '';
+    state.illustrations = Object.fromEntries(
+      tpl.styles.map((s) => {
+        const img = exampleImgs[s.id];
+        const c = document.createElement('canvas');
+        c.width = img.naturalWidth;
+        c.height = img.naturalHeight;
+        c.getContext('2d')!.drawImage(img, 0, 0);
+        return [s.id, c];
+      }),
+    );
+    state.lastShown = own();
+    renderAll();
+    setTimeout(() => step === 0 && go(1), 600);
+  }
+
   async function paint(style: string) {
-    if (!state.photo || state.busy) return;
+    if (!state.photo || state.busy || state.example) return;
     if (aiEnabled && state.triesLeft <= 0) return;
+    const first = !Object.keys(state.illustrations).length;
     state.busy = true;
     state.error = '';
-    state.busyMsg = 'Painting your pet…';
     renderAll();
     try {
       let image: Blob = state.photo;
@@ -991,17 +1333,55 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     }
     state.busy = false;
     renderAll();
-    select('pet');
-    // The customer may have picked another style while we were painting.
-    if (state.style !== style && !own() && !state.error) void paint(state.style);
+    // First painting of a new photo: move on to the styles by itself.
+    if (first && own() && step === 0) setTimeout(() => step === 0 && go(1), 700);
   }
 
-  // Actions (only with the customer's own illustration, never the example)
+  // ---------- order ----------
   function readyForExport() {
     if (own()) return true;
-    actionsMsg.textContent = state.busy ? 'Please wait until your pet is painted.' : "Please upload your pet's photo first.";
+    say(state.busy ? 'Please wait until your pet is painted.' : "Please upload your pet's photo first.", true);
     return false;
   }
+
+  function confetti() {
+    const box = $('.mb-confetti');
+    const colors = ['var(--pink)', 'var(--butter)', 'var(--mint)', 'var(--cranberry)'];
+    box.innerHTML = Array.from(
+      { length: 24 },
+      (_, k) => `<span style="left:${(k * 53) % 100}%;background:${colors[k % 4]};animation-duration:${(2.2 + (k % 5) * 0.3).toFixed(1)}s;animation-delay:${((k % 6) * 0.15).toFixed(2)}s"></span>`,
+    ).join('');
+    setTimeout(() => (box.innerHTML = ''), 6000);
+  }
+
+  async function pay() {
+    if (!readyForExport() || paying) return;
+    const fields = [...stepEls[DONE - 1].querySelectorAll<HTMLInputElement>('input, select, textarea')];
+    const bad = fields.find((f) => !f.checkValidity());
+    if (bad) {
+      bad.reportValidity();
+      return;
+    }
+    const v = (name: string) => fields.find((f) => f.name === name)?.value.trim() ?? '';
+    const c: Checkout = { ...checkout, name: v('name'), street: v('street'), postcode: v('postcode'), city: v('city'), country: v('country'), email: v('email'), note: v('note') };
+    paying = true;
+    renderNav();
+    say('Placing your order…');
+    try {
+      const p = await exportPersonalization();
+      const res = await opts.onCheckout?.(p, c, (t) => say(t));
+      $('.mb-done-extra').innerHTML = res?.html ?? '';
+      paying = false;
+      deselect();
+      go(DONE);
+      confetti();
+    } catch (err) {
+      paying = false;
+      say(err instanceof Error ? err.message : String(err), true);
+      renderNav();
+    }
+  }
+
   root.querySelector('[data-action=download]')!.addEventListener('click', async () => {
     if (!readyForExport()) return;
     const p = await exportPersonalization();
@@ -1019,19 +1399,12 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
       setTimeout(() => URL.revokeObjectURL(b.href), 5000);
     }
   });
-  root.querySelector('[data-action=cart]')!.addEventListener('click', async () => {
-    if (!readyForExport()) return;
-    actionsMsg.textContent = '';
-    const p = await exportPersonalization();
-    await opts.onAddToCart?.(p);
-  });
 
   // ---------- initial render ----------
   await Promise.all(tpl.fonts.map((f) => document.fonts.load(`80px "${f}"`).catch(() => undefined)));
   await mockupFor(P);
-  syncPanel();
-  renderPetPanel();
-  renderStyles();
+  renderNames();
+  renderAll();
   setupProduct();
   tpl.products.forEach((p) => void mockupFor(p)); // warm the other product photos
   if (aiEnabled) void preloadTurnstile();

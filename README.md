@@ -8,6 +8,17 @@ npm run dev      # http://localhost:5173
 npm run build    # static files in dist/ → deploy to Cloudflare Pages / Vercel
 ```
 
+## Pages
+
+- **`index.html`: landing page.** Sells the feeling (memories), not a product. "Make memories" scrolls to the theme
+  picker: Pets (live) and Kids, Friends, Love, Family (coming soon).
+- **`builder.html`: the Pets gift builder.** The live product preview on the left; one step at a time on the right:
+  Photo → Style → Words → Gift → Checkout → thank-you screen. "Try our example dog" walks through it without the AI.
+  Checkout is a demo (no payment): the thank-you screen shows what the shop would receive.
+
+Prices, delivery times and other undecided shop details are `[PLACEHOLDERS]` in **`src/shop.ts`**. Shared colours and
+fonts are in `src/tokens.css`.
+
 ## How it works
 
 1. Before upload the mug shows an **example illustration** for the selected style (`public/examples/`).
@@ -23,7 +34,9 @@ npm run build    # static files in dist/ → deploy to Cloudflare Pages / Vercel
 | `src/petPhoto.ts` | Photo downscale for upload; cut-out of the AI illustration + trim. |
 | `src/chromaKey.ts` | Green-screen key: the AI paints the pet on flat green, this removes it (with soft edges and no green halo). No ML model, ~40 ms. |
 | `src/ai.ts` | Client for the AI worker. |
-| `src/customizer.ts` | `mountCustomizer(el, template, { onAddToCart })`: the embeddable widget. One pet, product switcher (+ size). A print has `faces` (2 on a mug) with the same design on each; three independent elements (pet, Text 1 = greeting, Text 2 = pet name; texts can be switched off) are edited directly on the product mockup: tap to select (or the "Edit:" switch), drag, handles, wheel/pinch zoom, arrow keys, toolbar, mirror (pet), reset positions. Each text has their own font and colour; positions are kept per product. |
+| `src/customizer.ts` | `mountCustomizer(el, template, { onCheckout, payLabel, payNote })`: the step-by-step builder. One pet, product switcher (+ size). A print has `faces` (2 on a mug) with the same design on each; three independent elements (pet, line above, name; an empty text is left off) can be moved directly on the product mockup: tap to select, drag, handles, wheel/pinch zoom, arrow keys, plus the tools under "Adjust the layout" (mirror, reset). One lettering and colour for both texts; positions are kept per product. |
+| `src/shop.ts` | Placeholder shop details: prices, delivery options, product card texts, line suggestions. |
+| `src/landing.ts` / `landing.css` | Landing page (scroll reveals). |
 | `src/printfulCheck.ts` | Shop-owner tool (`?printful`): Printful's own mockups and draft orders for the current design. |
 | `src/photoMockup.ts` | Photo-realistic preview: warps the print onto a real product photo and multiplies it with the photo's shading. |
 
@@ -101,7 +114,8 @@ cd worker && npx wrangler secret put TURNSTILE_SECRET    # paste the secret key 
 
 ## Printful check (shop-owner tool)
 
-Open the demo with **`?printful`** (e.g. `https://rokskrbec.github.io/pet-mug-demo/?printful`). Under the customizer:
+Open the builder with **`?printful`** (e.g. `https://rokskrbec.github.io/pet-mug-demo/builder.html?printful`). The
+checkout's button becomes **Create test order** (a Printful draft, see below), and under the builder:
 
 - **Show Printful mockups**: uploads the current print files to the worker and asks Printful to render its own mockups
   of them, to compare with our preview (Printful allows ~2 mockup requests per minute for new stores).
