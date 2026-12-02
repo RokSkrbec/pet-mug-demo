@@ -1,0 +1,102 @@
+/* Shared by the landing page and the builder: base, announcement bar, header, footer, buttons, ornaments.
+   Sizes in the art-directed parts are in "mockup px" × --k: the design was drawn 1122 px wide, so 1 mockup px =
+   1 css px at 1122 px, scaled down on smaller screens and up (to 1.3×) on bigger ones. */
+@import './tokens.css';
+
+:root { --k: min(1.3px, calc(100vw / 1122)); --edge: 5%; }
+/* Wider than the 1.3× design: art pieces fade out softly at the sides. */
+@media (min-width: 1459px) { :root { --edge: 16%; } }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--cream); color: var(--pine); font: 16px/1.5 var(--font-body); overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+h1, h2, h3, p { margin: 0; }
+button { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--rose); outline-offset: 3px; }
+img { max-width: 100%; }
+
+/* ---- announcement bar ---- */
+.st-bar { background: var(--plum); color: #fbeef2; height: 38px; display: flex; align-items: center; justify-content: space-between; padding: 0 max(16px, calc(var(--k) * 46)); }
+.st-bar-msg { font-size: 13.5px; font-weight: 500; letter-spacing: 0.01em; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-bar-btn { width: 36px; height: 36px; border: 0; background: none; color: inherit; cursor: pointer; display: grid; place-items: center; opacity: 0.85; }
+.st-bar-btn:hover { opacity: 1; }
+
+/* ---- header ---- */
+.st-head {
+  position: relative; z-index: 20; height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  padding: 0 max(16px, calc(var(--k) * 64)); background: #f8efe7; border-bottom: 1px solid rgba(120, 80, 60, 0.08);
+}
+.st-logo { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: var(--pine); }
+.st-logo span { font-family: var(--font-display); font-weight: 600; font-size: 34px; letter-spacing: -0.02em; line-height: 1; margin-top: -4px; }
+.st-bow { width: 48px; height: 24px; fill: none; stroke: var(--rose); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.st-bow ellipse { fill: var(--rose); stroke: none; }
+.st-nav { display: flex; align-items: center; gap: 46px; margin-right: 60px; }
+.st-link { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 500; color: #1f2c25; text-decoration: none; background: none; border: 0; padding: 8px 0; cursor: pointer; }
+.st-link:hover { color: var(--rose); }
+.st-shop { position: relative; }
+.st-menu { position: absolute; top: calc(100% + 8px); left: -16px; margin: 0; padding: 8px; list-style: none; min-width: 180px; background: var(--cream-light); border-radius: 14px; box-shadow: var(--shadow-paper); }
+.st-menu a { display: block; padding: 10px 12px; border-radius: 10px; text-decoration: none; font-weight: 500; }
+.st-menu a:hover { background: var(--blush); }
+.st-icons { display: flex; align-items: center; gap: 26px; }
+.st-icon { position: relative; display: grid; place-items: center; width: 26px; height: 26px; color: #1f2c25; background: none; border: 0; padding: 0; text-decoration: none; }
+.st-icon svg { width: 23px; height: 23px; }
+.st-cart span { position: absolute; top: -9px; right: -9px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--plum); color: #fff; font-size: 10.5px; font-weight: 700; display: grid; place-items: center; border: 1.5px solid #f8efe7; }
+.st-burger { display: none; cursor: pointer; }
+
+@media (max-width: 860px) {
+  .st-head { gap: 12px; }
+  .st-logo span { font-size: 28px; }
+  .st-bow { width: 40px; height: 20px; }
+  .st-burger { display: grid; }
+  .st-hide-sm { display: none; }
+  .st-icons { gap: 18px; }
+  .st-nav {
+    display: none; position: absolute; top: 100%; left: 0; right: 0; margin: 0; padding: 8px 16px 16px; flex-direction: column; align-items: stretch; gap: 0;
+    background: #f8efe7; border-bottom: 1px solid var(--line); box-shadow: 0 16px 24px rgba(60, 40, 30, 0.08);
+  }
+  .st-head.is-open .st-nav { display: flex; }
+  .st-nav .st-link { padding: 12px 0; font-size: 17px; width: 100%; }
+  .st-menu { position: static; box-shadow: none; background: none; padding: 0 0 8px 12px; }
+  .st-bar-msg { font-size: 12px; }
+}
+
+/* ---- footer ---- */
+.st-foot { padding: 36px 24px 44px; text-align: center; color: var(--muted-strong); font-size: 14px; display: flex; flex-direction: column; align-items: center; gap: 10px; background: var(--cream); }
+.st-logo-sm span { font-size: 26px; }
+.st-logo-sm .st-bow { width: 38px; height: 19px; }
+
+/* ---- shared pieces ---- */
+.st-ornament { display: block; margin: 0 auto; width: calc(var(--k) * 215); height: calc(var(--k) * 46); fill: none; stroke: var(--rose); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: 0.9; }
+.st-ornament ellipse { fill: var(--rose); stroke: none; }
+.st-eyebrow { display: flex; align-items: center; justify-content: center; gap: 18px; font-size: max(10.5px, calc(var(--k) * 11.5)); font-weight: 500; letter-spacing: 0.32em; text-transform: uppercase; color: #2a2f2b; }
+.st-eyebrow::before, .st-eyebrow::after { content: ''; width: calc(var(--k) * 30); height: 1px; background: #4d4a45; }
+.st-title { font-family: var(--font-display); font-weight: 700; font-optical-sizing: none; font-variation-settings: 'opsz' 28; letter-spacing: -0.025em; line-height: 1.04; color: var(--pine); text-align: center; }
+.st-title em, .st-em { font-style: italic; font-weight: 400; color: var(--rose); letter-spacing: -0.02em; }
+
+.st-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 14px; min-height: 46px; padding: 0 26px; border-radius: 999px; cursor: pointer;
+  font-family: var(--font-display); font-weight: 600; font-size: 17px; letter-spacing: -0.005em; text-decoration: none; white-space: nowrap;
+  background: linear-gradient(180deg, #24432f, #1a3325); color: #fbf3ea; border: 1.5px solid #b99563;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 6px 14px rgba(26, 51, 37, 0.25); transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.st-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 10px 20px rgba(26, 51, 37, 0.3); }
+.st-btn svg { width: 20px; height: 20px; }
+.st-btn-ghost { background: rgba(255, 255, 255, 0.35); color: var(--pine); border-color: var(--pine); box-shadow: none; }
+.st-btn-ghost:hover:not(:disabled) { background: rgba(255, 255, 255, 0.7); box-shadow: none; }
+.st-btn-light { background: transparent; color: #fbf3ea; border-color: rgba(251, 243, 234, 0.85); box-shadow: none; }
+.st-btn-light:hover:not(:disabled) { background: rgba(251, 243, 234, 0.1); box-shadow: none; }
+
+/* Art pieces cut from the design, blended into the page with soft edges. */
+.st-art { position: absolute; display: block; pointer-events: none; user-select: none; }
+
+/* A polaroid (used where a photo is shown as a keepsake). */
+.st-polaroid { background: #fdfaf5; padding: 8px 8px 0; box-shadow: var(--shadow-paper); }
+.st-polaroid img { display: block; width: 100%; aspect-ratio: 1.05; object-fit: cover; }
+.st-polaroid figcaption { font-family: var(--font-hand); font-size: 14px; color: #3b3a37; text-align: center; padding: 6px 0 8px; }
+.st-tape { position: absolute; width: 56px; height: 22px; background: rgba(232, 214, 186, 0.85); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); clip-path: polygon(3% 8%, 97% 0, 100% 92%, 0 100%); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  html { scroll-behavior: auto; }
+}

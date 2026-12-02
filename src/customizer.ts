@@ -19,7 +19,7 @@ import { cutout } from './petPhoto';
 import { Compositor, flatRect, loadMockup, type LoadedMockup, type View } from './photoMockup';
 import { aiEnabled, aiErrorMessage, illustrate, AiError } from './ai';
 import { preloadTurnstile } from './turnstile';
-import { GIFTS, LINE_SUGGESTIONS, SHOP } from './shop';
+import { GIFTS, LINE_SUGGESTIONS, SHOP, SIZE_NAMES } from './shop';
 
 export interface Personalization {
   templateId: string;
@@ -63,8 +63,6 @@ const STEPS = ['Photo', 'Style', 'Words', 'Gift', 'Checkout'];
 const DONE = STEPS.length;
 /** Card colour behind each painting style (Christmas pet template). */
 const STYLE_BG: Record<string, string> = { 'hat-scarf': 'var(--pink)', 'hat-lights': 'var(--butter)', none: 'var(--mint)' };
-const PAW =
-  '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><ellipse cx="7" cy="9" rx="2" ry="2.6"/><ellipse cx="12" cy="6.5" rx="2" ry="2.6"/><ellipse cx="17" cy="9" rx="2" ry="2.6"/><path d="M12 11c-3 0-6 3.6-6 6.2 0 1.6 1.4 2.3 3 2.3 1.2 0 2-.6 3-.6s1.8.6 3 .6c1.6 0 3-.7 3-2.3C18 14.6 15 11 12 11Z"/></svg>';
 const COUNTRIES = ['Slovenia', 'Austria', 'Croatia', 'Germany', 'Italy', 'United States'];
 
 const ICONS: Record<string, string> = {
@@ -151,18 +149,21 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
   const field = (label: string, name: string, attrs: string, span = true) =>
     `<label class="mb-field-sm${span ? ' mb-span2' : ''}"><span${name === 'name' ? ' data-name-label' : ''}>${label}</span><input class="mb-input" name="${name}" ${attrs}></label>`;
   root.classList.add('mb');
+  const arrow = `<svg class="mb-arrow" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M14 6l6 6-6 6"/></svg>`;
+  const tick = `<span class="mb-tick-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${ICONS.check}</svg></span>`;
   root.innerHTML = `
-    <header class="mb-top">
-      <a class="mb-back" href="${base}#themes">${icon('left')}Memories</a>
-      <span class="mb-theme">${PAW}Pets</span>
-      <nav class="mb-steps" aria-label="Steps">
-        ${STEPS.map((s, k) => `<button type="button" data-go="${k}" aria-label="${k + 1} ${s}">${k + 1}<span> ${s}</span></button>`).join('')}
-      </nav>
-    </header>
+    <nav class="mb-steps" aria-label="Steps">
+      ${STEPS.map((s, k) => `${k ? '<span class="mb-steps-line" aria-hidden="true"></span>' : ''}<button type="button" data-go="${k}"><span class="mb-steps-num">${k + 1}</span><span class="mb-steps-name">${s}</span></button>`).join('')}
+    </nav>
     <div class="mb-main">
     <section class="mb-preview" aria-label="Live preview">
       <div class="mb-stage-box">
         <div class="pc-stage" tabindex="0" aria-label="Product preview. Drag the design. Arrow keys move it, plus and minus zoom."></div>
+        <div class="mb-live" aria-hidden="true">
+          <span class="mb-live-tape"></span>
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5C7 16.6 3 13.3 3 8.9 3 6.2 5.1 4 7.7 4c1.8 0 3.3.9 4.3 2.4C13 4.9 14.5 4 16.3 4 18.9 4 21 6.2 21 8.9c0 4.4-4 7.7-9 11.6Z"/></svg>
+          <span><b>Live preview</b><i>See your keepsake come to life.</i></span>
+        </div>
         <span class="mb-example" hidden>Example · your pet goes here</span>
         <div class="mb-painting" role="status" hidden>
           <div class="mb-sweep" aria-hidden="true"></div>
@@ -171,9 +172,37 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
         </div>
         <div class="mb-confetti" aria-hidden="true"></div>
       </div>
-      <div class="pc-products" role="tablist" aria-label="Product">
-        ${families.map((f) => `<button type="button" role="tab" data-product="${f}">${esc(familyProducts(f)[0].label)}</button>`).join('')}
+
+      <div class="mb-panel">
+        <div class="mb-row">
+          <span class="mb-row-label" id="mb-product-label">Product</span>
+          <div class="mb-tiles" role="group" aria-labelledby="mb-product-label">
+            ${families
+              .map((f) => {
+                const g = gift(f);
+                return `<button type="button" class="mb-tile" data-product="${f}">
+                  <span class="mb-tile-img">${g.photo ? `<img src="${base}${g.photo}" alt="">` : ''}<canvas class="pc-thumb" aria-hidden="true"></canvas>${tick}</span>
+                  <span>${esc(familyProducts(f)[0].label)}</span>
+                </button>`;
+              })
+              .join('')}
+          </div>
+        </div>
+        <div class="mb-row" data-section="size" hidden>
+          <span class="mb-row-label">Size</span>
+          <div class="pc-sizes" role="radiogroup" aria-label="Size"></div>
+        </div>
+        <div class="mb-row" data-section="shirt" hidden>
+          <span class="mb-row-label">Colour<small data-shirt-label></small></span>
+          <div class="mb-swatch-row" data-field="shirtColor" role="radiogroup" aria-label="Shirt colour"></div>
+        </div>
+        <div class="mb-giftnote">
+          <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="9" width="17" height="11.5" rx="1"/><path d="M2.5 9h19M12 9v11.5M12 9c-1.5-4-6-5-6.5-2.5S9 9 12 9Zm0 0c1.5-4 6-5 6.5-2.5S15 9 12 9Z"/></svg>
+          <span><b>A meaningful gift, beautifully made.</b><small>A timeless keepsake for yourself or someone you love.</small></span>
+          <img src="${base}art/gift-lavender.webp" alt="" aria-hidden="true">
+        </div>
       </div>
+
       <details class="mb-adjust">
         <summary>Adjust the layout</summary>
         <p class="pc-hint"><span class="pc-hint-mouse">Click the pet or a text on the product to select it. Drag to move it, drag a corner to resize, or use the buttons below.</span><span class="pc-hint-touch">Tap the pet or a text on the product to select it. Drag to move it, pinch to resize, or use the buttons below.</span></p>
@@ -201,12 +230,26 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     <form class="mb-card" autocomplete="on" novalidate>
       <div class="mb-step" data-step="0">
         <h1 class="mb-h1">Start with a photo<br>of your <em>best friend</em></h1>
-        <p class="mb-lead">We'll paint them as a soft watercolor. It takes about half a minute.</p>
+        <p class="mb-lead">We’ll turn it into a beautiful keepsake, illustrated just for them.</p>
         <div class="pc-pet"></div>
-        <ul class="mb-tips">
-          <li>Their whole body in the photo, ears and paws too</li>
-          <li>Daylight, nice and sharp</li>
-          <li>Your photo is only used to paint your gift</li>
+        <div class="mb-tips">
+          <figure class="mb-tips-photo"><span class="mb-tape" aria-hidden="true"></span><img src="${base}art/tips-dog.webp" alt="A good photo: a dog looking into the camera in daylight"></figure>
+          <svg class="mb-tips-arrow" viewBox="0 0 60 30" aria-hidden="true"><path d="M58 10C44 2 24 2 8 18m0 0 2-11M8 18l11-1"/></svg>
+          <div>
+            <h2>Photo tips for the best result</h2>
+            <ul>
+              <li>A clear, front-facing or slightly angled photo</li>
+              <li>Good, natural lighting (daylight works best)</li>
+              <li>The full face, with ears and expression visible</li>
+              <li>JPG or PNG, any size</li>
+            </ul>
+          </div>
+          <svg class="mb-tips-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5C7 16.6 3 13.3 3 8.9 3 6.2 5.1 4 7.7 4c1.8 0 3.3.9 4.3 2.4C13 4.9 14.5 4 16.3 4 18.9 4 21 6.2 21 8.9c0 4.4-4 7.7-9 11.6Z"/></svg>
+        </div>
+        <ul class="mb-trust">
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19C5 10 10 5 20 4c0 10-5 15-14 15Zm0 0 9-9"/></svg><span>Illustrated just for you</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><span>Preview before you buy</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 6.5h11v9h-11zM13.5 9.5h4l3 3.5v2.5h-7z"/><circle cx="6.5" cy="17" r="1.8"/><circle cx="17" cy="17" r="1.8"/></svg><span>Free shipping on ${esc(SHOP.freeShippingFrom)}+</span></li>
         </ul>
       </div>
 
@@ -224,6 +267,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
 
       <div class="mb-step" data-step="2" hidden>
         <h1 class="mb-h1">Add the <em>words</em></h1>
+        <p class="mb-lead">A name, a line, a date. Leave a field empty to leave it off.</p>
         <div class="mb-words">
           <label class="mb-field"><span class="mb-label">Their name</span>
             <input type="text" class="mb-input" data-text="name" maxlength="28" placeholder="e.g. Luna" autocomplete="off"></label>
@@ -232,7 +276,6 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
               <input type="text" class="mb-input" data-text="greeting" maxlength="28" placeholder="e.g. Merry Christmas" autocomplete="off"></label>
             <div class="mb-chips">${LINE_SUGGESTIONS.map((t) => `<button type="button" data-suggest="${esc(t)}">${esc(t)}</button>`).join('')}</div>
           </div>
-          <p class="mb-note">Leave a field empty to leave it off.</p>
           <div class="mb-field">
             <div class="mb-label">Lettering</div>
             <div class="mb-fonts" role="radiogroup" aria-label="Lettering">${tpl.fonts.map((f) => `<button type="button" role="radio" data-font="${esc(f)}" style="font-family:'${esc(f)}'" aria-label="${esc(f)}"></button>`).join('')}</div>
@@ -246,6 +289,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
 
       <div class="mb-step" data-step="3" hidden>
         <h1 class="mb-h1">Where will you<br><em>keep it?</em></h1>
+        <p class="mb-lead">Your painting goes on every one. Pick the size and colour under the preview.</p>
         <div class="mb-gifts">
           ${families
             .map((f) => {
@@ -257,14 +301,6 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
           </button>`;
             })
             .join('')}
-        </div>
-        <div class="mb-field" data-section="size" hidden>
-          <div class="mb-label">Size</div>
-          <div class="pc-sizes" role="radiogroup" aria-label="Size"></div>
-        </div>
-        <div class="mb-field" data-section="shirt" hidden>
-          <div class="mb-label">Colour · <span data-shirt-label></span></div>
-          <div class="mb-swatch-row" data-field="shirtColor" role="radiogroup" aria-label="Shirt colour"></div>
         </div>
         <p class="mb-note" data-section="pillow" hidden>18″ × 18″, soft and washable. The painting is on the front, the pattern continues on the back.</p>
       </div>
@@ -303,7 +339,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
 
       <div class="mb-step mb-done" data-step="${DONE}" hidden>
         <div class="mb-tick"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS.check}</svg></div>
-        <h1 class="mb-h1"><span data-pet-name-s="Your"></span> memory<br>is <em>on its way.</em></h1>
+        <h1 class="mb-h1"><span data-pet-name-s="Your"></span> keepsake<br>is <em>on its way.</em></h1>
         <p class="mb-lead">We're printing it now. You'll get an email with tracking as soon as it ships.</p>
         <div class="mb-done-extra"></div>
         <div class="mb-done-actions">
@@ -314,9 +350,9 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
       </div>
 
       <div class="mb-nav">
-        <button type="button" class="mb-btn-quiet" data-nav="back">Back</button>
+        <button type="button" class="mb-btn-quiet" data-nav="back">${icon('left')}Back</button>
         <p class="mb-nav-msg" role="status"></p>
-        <button type="button" class="mb-btn" data-nav="next">Continue</button>
+        <button type="button" class="mb-btn" data-nav="next"><span></span>${arrow}</button>
       </div>
     </form>
     </div>`;
@@ -731,8 +767,9 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
   function layout() {
     const cw = stageEl.clientWidth;
     if (!cw) return; // not visible yet
-    const single = cw < 520;
-    const ch = Math.round(cw * (single ? 0.8 : 0.6));
+    // One big product (like a product photo) unless the preview is wide enough to show both sides of the mug.
+    const single = cw < 700;
+    const ch = Math.round(cw * (single ? (cw < 440 ? 0.86 : 0.92) : 0.6));
     stage.size({ width: cw, height: ch });
     if (!faces.length) return; // product not set up yet
     const m = loaded.get(P.id);
@@ -940,7 +977,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
   const backBtn = $<HTMLButtonElement>('[data-nav=back]');
   const stepEls = [...root.querySelectorAll<HTMLElement>('.mb-step')];
   const stepBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-go]')];
-  const NEXT = ['Continue', 'Continue to words', 'Continue to gift', 'Continue to checkout', opts.payLabel ?? `Pay ${SHOP.total}`];
+  const NEXT = ['Continue to Style', 'Continue to Words', 'Continue to Gift', 'Continue to Checkout', opts.payLabel ?? `Pay ${SHOP.total}`];
   let step = 0;
   /** Furthest step reached (the step buttons at the top can jump back to any step up to here). */
   let maxStep = 0;
@@ -973,10 +1010,11 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
       if (k === step) b.setAttribute('aria-current', 'step');
       else b.removeAttribute('aria-current');
     });
-    // Until there's a painted pet the photo picker is the only action, so there's no (disabled) Continue bar.
-    $('.mb-nav').hidden = step === DONE || (step === 0 && !own());
+    // Until there's a painted pet the Continue button is disabled (and, on a phone, not shown: the photo picker is the only action).
+    $('.mb-nav').hidden = step === DONE;
+    $('.mb-nav').classList.toggle('is-waiting', step === 0 && !own());
     backBtn.hidden = step === 0;
-    nextBtn.textContent = NEXT[Math.min(step, NEXT.length - 1)];
+    nextBtn.querySelector('span')!.textContent = NEXT[Math.min(step, NEXT.length - 1)];
     nextBtn.disabled = paying || state.busy || !own();
   }
 
@@ -994,10 +1032,12 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
         <label class="mb-drop">
           <input class="mb-file" type="file" accept="image/*" data-photo>
           <span class="mb-drop-icon">${icon('upload')}</span>
-          <b>Choose a photo</b>
-          <small>JPG or PNG from your phone or computer</small>
+          <b class="mb-drop-title">Upload a photo</b>
+          <span class="mb-drop-text">Drag &amp; drop here, or <u>click</u> to choose a file</span>
+          <small>JPG or PNG <span aria-hidden="true">•</span> Any size</small>
+          <span class="mb-btn mb-drop-btn" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9.5" r="1.8"/><path d="m3.5 17 5-5 4 4 3-3 5 5"/></svg>Choose a photo<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M14 6l6 6-6 6"/></svg></span>
         </label>
-        <button type="button" class="mb-btn-outline" data-example>No photo handy? Try our example dog</button>`;
+        <button type="button" class="mb-btn-outline mb-sample" data-example><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9.5" r="1.8"/><path d="m3.5 17 5-5 4 4 3-3 5 5"/></svg>Use a sample photo</button>`;
       return;
     }
     const status = state.busy
@@ -1144,12 +1184,12 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
   const sizesEl = $('.pc-sizes');
   function renderSizes() {
     const fam = familyProducts(P.family);
-    const opts = fam.length > 1 ? fam.map((p) => [p.id, p.sizeLabel ?? p.label]) : (P.sizes ?? []).map((s) => [s, s]);
+    const opts = fam.length > 1 ? fam.map((p) => [p.id, p.sizeLabel ?? p.label, SIZE_NAMES[p.id] ?? '']) : (P.sizes ?? []).map((s) => [s, s, '']);
     const cur = fam.length > 1 ? P.id : state.shirtSize;
     $<HTMLElement>('[data-section=size]').hidden = opts.length < 2;
     sizesEl.classList.toggle('is-wide', fam.length > 1);
     sizesEl.innerHTML = opts
-      .map(([v, l]) => `<button type="button" role="radio" data-size="${esc(v)}" class="${v === cur ? 'is-active' : ''}" aria-checked="${v === cur}">${esc(l)}</button>`)
+      .map(([v, l, n]) => `<button type="button" role="radio" data-size="${esc(v)}" class="${v === cur ? 'is-active' : ''}" aria-checked="${v === cur}">${n ? `<b>${esc(n)}</b><small>(${esc(l)})</small>` : esc(l)}${v === cur ? tick : ''}</button>`)
       .join('');
   }
   sizesEl.addEventListener('click', (e) => {
@@ -1235,6 +1275,21 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
   petEl.addEventListener('change', (e) => {
     const t = e.target as HTMLInputElement;
     if (t.dataset.photo !== undefined && t.files?.[0]) void onUpload(t.files[0]);
+  });
+  // Drag & drop a photo onto the upload box.
+  petEl.addEventListener('dragover', (e) => {
+    if (!e.dataTransfer?.types.includes('Files') || state.busy) return;
+    e.preventDefault();
+    petEl.querySelector('.mb-drop')?.classList.add('is-over');
+  });
+  petEl.addEventListener('dragleave', () => petEl.querySelector('.mb-drop')?.classList.remove('is-over'));
+  petEl.addEventListener('drop', (e) => {
+    petEl.querySelector('.mb-drop')?.classList.remove('is-over');
+    const file = e.dataTransfer?.files[0];
+    if (!file || state.busy) return;
+    e.preventDefault();
+    if (file.type.startsWith('image/')) void onUpload(file);
+    else say('Please drop a photo (JPG or PNG).', true);
   });
   petEl.addEventListener('click', (e) => {
     const t = e.target as HTMLElement;

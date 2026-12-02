@@ -10,14 +10,20 @@ npm run build    # static files in dist/ → deploy to Cloudflare Pages / Vercel
 
 ## Pages
 
-- **`index.html`: landing page.** Sells the feeling (memories), not a product. "Make memories" scrolls to the theme
-  picker: Pets (live) and Kids, Friends, Love, Family (coming soon).
-- **`builder.html`: the Pets gift builder.** The live product preview on the left; one step at a time on the right:
-  Photo → Style → Words → Gift → Checkout → thank-you screen. "Try our example dog" walks through it without the AI.
-  Checkout is a demo (no payment): the thank-you screen shows what the shop would receive.
+- **`index.html`: landing page.** Hero, "moments", how it works, then the theme picker ("What memories do you want to
+  make?"): all five themes (Pets, Kids, Friends, Love, Family) are open. The big card has the Start button; clicking a
+  small card swaps it into the big spot (View Transitions). Every theme opens the same builder for now
+  (`builder.html?theme=<id>`, the parameter isn't used yet).
+- **`builder.html`: the gift builder.** Banner, step bar, the live product preview with the product / size / colour
+  picker under it on the left, one step at a time on the right: Photo → Style → Words → Gift → Checkout → thank-you
+  screen. Photos can be dropped on the upload box. "Use a sample photo" walks through it without the AI. Checkout is a
+  demo (no payment): the thank-you screen shows what the shop would receive.
 
-Prices, delivery times and other undecided shop details are `[PLACEHOLDERS]` in **`src/shop.ts`**. Shared colours and
-fonts are in `src/tokens.css`.
+The design is drawn 1122 px wide: desktop sizes are "design px" × `--k` (`src/site.css`), so the pages scale like the
+design (up to 1.3×). The paper/ribbon/polaroid artwork in `public/art/` is cut from the design mockups.
+
+Prices, delivery times, the shop name and other undecided details are in **`src/shop.ts`** (`[PLACEHOLDERS]`, plus the
+review quote on the landing page and the rating in builder.html). Colours and fonts are in `src/tokens.css`.
 
 ## How it works
 
@@ -35,8 +41,10 @@ fonts are in `src/tokens.css`.
 | `src/chromaKey.ts` | Green-screen key: the AI paints the pet on flat green, this removes it (with soft edges and no green halo). No ML model, ~40 ms. |
 | `src/ai.ts` | Client for the AI worker. |
 | `src/customizer.ts` | `mountCustomizer(el, template, { onCheckout, payLabel, payNote })`: the step-by-step builder. One pet, product switcher (+ size). A print has `faces` (2 on a mug) with the same design on each; three independent elements (pet, line above, name; an empty text is left off) can be moved directly on the product mockup: tap to select, drag, handles, wheel/pinch zoom, arrow keys, plus the tools under "Adjust the layout" (mirror, reset). One lettering and colour for both texts; positions are kept per product. |
-| `src/shop.ts` | Placeholder shop details: prices, delivery options, product card texts, line suggestions. |
-| `src/landing.ts` / `landing.css` | Landing page (scroll reveals). |
+| `src/shop.ts` | Shop details (name, placeholders for prices/delivery/free-shipping amount), the themes, product texts, line suggestions. |
+| `src/site.ts` / `site.css` | Shared header (announcement bar, nav, Shop menu), footer, buttons, ornaments. In Shopify the theme provides these. |
+| `src/landing.ts` / `landing.css` | Landing page: theme picker and swap, scroll reveals. |
+| `src/builder-page.css` | Builder page banner and "Why glimmory?" strip. |
 | `src/printfulCheck.ts` | Shop-owner tool (`?printful`): Printful's own mockups and draft orders for the current design. |
 | `src/photoMockup.ts` | Photo-realistic preview: warps the print onto a real product photo and multiplies it with the photo's shading. |
 

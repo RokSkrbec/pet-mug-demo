@@ -3,16 +3,46 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Make a pet memory</title>
+    <title>Personalize your keepsake · glimmory</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Archivo:wght@800;900&family=Instrument+Serif:ital@1&family=Figtree:wght@400;500;600;700;800&family=Parisienne&family=Pinyon+Script&family=Imperial+Script&family=Alex+Brush&family=Style+Script&family=Yellowtail&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..500&family=Figtree:wght@400;500;600;700&family=Nothing+You+Could+Do&family=Parisienne&family=Pinyon+Script&family=Imperial+Script&family=Alex+Brush&family=Style+Script&family=Yellowtail&display=swap"
       rel="stylesheet"
     />
+    <link rel="stylesheet" href="/src/builder-page.css" />
   </head>
   <body>
+    <div data-site-header></div>
+
+    <section class="bp-banner" aria-label="Create your keepsake">
+      <div class="bp-banner-art" aria-hidden="true">
+        <img class="st-art bp-banner-left" src="/art/banner-left.webp" alt="" />
+        <img class="st-art bp-banner-right" src="/art/banner-right.webp" alt="" />
+        <img class="st-art bp-banner-ribbon" src="/art/banner-ribbon.webp" alt="" />
+      </div>
+      <div class="bp-banner-text">
+        <svg class="st-ornament" viewBox="0 0 220 48" aria-hidden="true"><path d="M110 20c-9-11-27-18-34-12s9 15 34 12Zm0 0c9-11 27-18 34-12s-9 15-34 12Zm0 0c-12 5-30 14-52 17S14 38 4 30m106-10c12 5 30 14 52 17s44 1 54-7" /><ellipse cx="110" cy="20" rx="4" ry="3.2" /></svg>
+        <p class="st-eyebrow">Create your keepsake</p>
+        <p class="st-title bp-title">Personalize your <em>keepsake</em></p>
+        <p class="bp-sub">Turn a favorite photo into a one-of-a-kind keepsake, made with care and heart.</p>
+      </div>
+    </section>
+
     <main id="customizer"></main>
+
+    <section class="bp-why" aria-labelledby="why-title">
+      <h2 id="why-title" class="bp-why-title">Why glimmory?</h2>
+      <ul>
+        <li><img src="/art/why-heart.webp" alt="" /><div><b>Personal &amp; meaningful</b><span>Turn everyday moments into lasting keepsakes.</span></div></li>
+        <li><img src="/art/why-bow.webp" alt="" /><div><b>Artfully made</b><span>Custom illustrations with thoughtful detail.</span></div></li>
+        <li><img src="/art/why-gift.webp" alt="" /><div><b>Gift-ready</b><span>A heartfelt gift for any pet lover.</span></div></li>
+        <li><img src="/art/why-paw.webp" alt="" /><div><b>Loved by [thousands]</b><span>[RATING]★ average review from happy customers.</span></div></li>
+      </ul>
+      <img class="bp-knit" src="/art/knit-edge.webp" alt="" aria-hidden="true" />
+    </section>
+
+    <div data-site-footer></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

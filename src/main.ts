@@ -1,9 +1,11 @@
 import './style.css';
+import { mountSite } from './site';
 import { mountCustomizer, type Checkout, type Personalization } from './customizer';
 import { christmasPet } from './template';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const testMode = new URLSearchParams(location.search).has('printful');
+mountSite();
 
 // In the standalone demo, "Pay" takes no payment: the thank-you screen shows what the shop would receive.
 // In Shopify this becomes: upload printBlob -> POST /cart/add.js with line item properties -> Shopify checkout.

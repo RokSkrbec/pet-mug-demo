@@ -1,27 +1,42 @@
 /* Shared palette and type for the landing page and the builder. */
 :root {
-  --cream: #fbf3e6;
-  --sand: #f3ebdd;
-  --sand-deep: #ede4d4;
-  --pine: #1f3b2d;
-  --pine-soft: #3f5a4b;
-  --pine-mist: #cfdcd3;
-  --pink: #f4b9c7;
-  --cranberry: #b83a5b;
-  --butter: #f7d67a;
-  --mint: #cfe3d4;
-  --ok: #2f8f5b;
+  /* paper */
+  --cream: #f7ede5;
+  --cream-light: #fbf5ef;
+  --sand: #f2e4da;
+  --sand-deep: #ead8cc;
+  --blush: #f6e2df;
+  --blush-deep: #f1cfd3;
+  /* ink */
+  --pine: #1e3a2b;
+  --pine-deep: #19321f;
+  --pine-soft: #45574c;
+  --pine-mist: #d9e2d6;
+  --sage: #dfe5d2;
+  --ink: #3d3b38;
+  --muted: #7d766f;
+  --muted-strong: #5d5751;
+  /* accents */
+  --rose: #b05670;
+  --rose-soft: #d9a1ad;
+  --plum: #5a2943;
+  --gold: #c8a46e;
+  --pink: #f4c9cf;
+  --butter: #f7e2a8;
+  --mint: #d7e6da;
+  --cranberry: var(--rose);
+  --ok: #2f7d52;
   --error: #b3261e;
-  --muted: #7c8a80;
-  --muted-strong: #5f6e64;
-  --line: #efe6d6;
-  --line-input: #e7dccb;
-  --line-strong: #d9cdb9;
+  --line: #ead9ce;
+  --line-input: #e3d0c4;
+  --line-strong: #d6bfb2;
 
-  --font-display: 'Archivo', system-ui, sans-serif;
-  --font-serif: 'Instrument Serif', Georgia, serif;
+  --font-display: 'Newsreader', Georgia, serif;
+  --font-serif: 'Newsreader', Georgia, serif;
   --font-body: 'Figtree', system-ui, sans-serif;
-  --font-hand: 'Caveat', cursive;
+  --font-hand: 'Nothing You Could Do', cursive;
+
+  --shadow-paper: 0 2px 3px rgba(60, 40, 30, 0.08), 0 14px 30px rgba(60, 40, 30, 0.12);
 
   color-scheme: light;
 }

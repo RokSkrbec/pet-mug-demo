@@ -1,0 +1,46 @@
+/* The builder page around the customizer: banner on top, "Why glimmory?" under it. Mockup px × --k (site.css). */
+@import './site.css';
+
+body { background: #fbede5; }
+
+.bp-banner { position: relative; height: calc(var(--k) * 270); overflow: hidden; text-align: center; background: linear-gradient(#f1dfd5, #f9eee6 22%, #faeee6 70%, #fbede5); }
+.bp-banner-art { position: absolute; inset: 0 auto 0 50%; width: calc(var(--k) * 1122); transform: translateX(-50%); }
+.bp-banner-left { left: 0; top: calc(var(--k) * -7); width: calc(var(--k) * 258); mask-image: linear-gradient(to right, transparent, #000 var(--edge), #000 86%, transparent); }
+.bp-banner-right { right: 0; top: calc(var(--k) * -7); width: calc(var(--k) * 250); mask-image: linear-gradient(to left, transparent, #000 var(--edge), #000 86%, transparent); }
+.bp-banner-ribbon { left: 0; top: calc(var(--k) * 175); width: calc(var(--k) * 1122); mask-image: linear-gradient(transparent, #000 25%, #000 80%, transparent); }
+@media (min-width: 1459px) {
+  .bp-banner-ribbon { mask-image: linear-gradient(to right, transparent, #000 var(--edge), #000 calc(100% - var(--edge)), transparent), linear-gradient(transparent, #000 25%, #000 80%, transparent); mask-composite: intersect; }
+}
+.bp-banner-text { position: relative; padding-top: calc(var(--k) * 8); }
+.bp-banner .st-ornament { width: calc(var(--k) * 150); height: calc(var(--k) * 32); }
+.bp-banner .st-eyebrow { margin-top: calc(var(--k) * 12); font-size: max(10.5px, calc(var(--k) * 12)); }
+.bp-title { margin-top: calc(var(--k) * 8); font-size: calc(var(--k) * 57); line-height: 1.05; }
+.bp-sub { margin-top: calc(var(--k) * 10); font-family: var(--font-serif); font-size: calc(var(--k) * 16.8); color: #33312d; }
+
+.bp-why { position: relative; padding: calc(var(--k) * 10) 16px calc(var(--k) * 60); background: linear-gradient(#fbede5, #fbeee6); overflow: hidden; }
+.bp-why-title { display: flex; align-items: center; justify-content: center; gap: calc(var(--k) * 24); font-size: max(11px, calc(var(--k) * 12.5)); font-weight: 500; letter-spacing: 0.42em; text-transform: uppercase; color: #2a2f2b; }
+.bp-why-title::before, .bp-why-title::after { content: ''; width: calc(var(--k) * 300); height: 1px; background: #cdb7aa; }
+.bp-why ul { list-style: none; margin: calc(var(--k) * 18) auto 0; padding: 0; display: flex; justify-content: center; gap: calc(var(--k) * 38); position: relative; z-index: 1; }
+.bp-why li { display: flex; align-items: center; gap: calc(var(--k) * 16); width: calc(var(--k) * 232); }
+.bp-why img { width: calc(var(--k) * 56); flex: none; }
+.bp-why b { display: block; font-family: var(--font-display); font-weight: 700; font-optical-sizing: none; font-variation-settings: 'opsz' 28; font-size: calc(var(--k) * 17.5); letter-spacing: -0.01em; color: var(--pine); }
+.bp-why span { display: block; font-size: calc(var(--k) * 14); line-height: 1.35; color: #4a4844; }
+.bp-knit { position: absolute; left: 50%; bottom: 0; width: calc(var(--k) * 1122); transform: translateX(-50%); mask-image: linear-gradient(transparent, #000 50%); opacity: 0.9; }
+
+@media (max-width: 760px) {
+  .bp-banner { height: auto; padding: 22px 16px 46px; }
+  .bp-banner-left, .bp-banner-right { display: none; }
+  .bp-banner-ribbon { top: auto; bottom: -8px; }
+  .bp-banner-text { padding: 0; }
+  .bp-banner .st-ornament { width: 130px; height: 28px; }
+  .bp-title { font-size: 31px; }
+  .bp-sub { font-size: 16px; margin-top: 8px; }
+  .bp-why { padding: 24px 20px 64px; }
+  .bp-why-title { letter-spacing: 0.3em; }
+  .bp-why-title::before, .bp-why-title::after { width: 40px; }
+  .bp-why ul { flex-direction: column; gap: 16px; margin-top: 20px; }
+  .bp-why li { width: auto; gap: 14px; }
+  .bp-why img { width: 48px; }
+  .bp-why b { font-size: 18px; }
+  .bp-why span { font-size: 15px; }
+}

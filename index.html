@@ -3,161 +3,130 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Make memories</title>
-    <meta name="description" content="We turn a photo of the ones you love into a painted memory: something to hold, to give, and to keep for years." />
+    <title>glimmory · Keepsakes for a life well loved</title>
+    <meta name="description" content="We turn your favorite photos into beautifully personalized keepsakes: something to hold, to give, and to keep for years." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Archivo:wght@800;900&family=Instrument+Serif:ital@0;1&family=Figtree:wght@400;500;600;700;800&family=Caveat:wght@500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..500&family=Figtree:wght@400;500;600;700&family=Nothing+You+Could+Do&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/src/landing.css" />
   </head>
   <body>
-    <!-- Hero: a feeling, not a product. The only action is "Make memories". -->
-    <section class="mm-hero" aria-label="Welcome">
-      <figure class="mm-polaroid" style="left: 5%; top: 9%; width: 200px; --r: -7deg; --d: 0.6s; --dd: 0s; --bg: var(--pink)" aria-hidden="true">
-        <div><img src="/examples/example-hat-scarf.webp" alt="" /></div>
-        <figcaption>first snow, 2023</figcaption>
-      </figure>
-      <figure class="mm-polaroid" style="right: 6%; top: 12%; width: 180px; --r: 6deg; --d: 0.8s; --dd: -2s; --bg: var(--mint)" aria-hidden="true">
-        <div><img src="/examples/example-none.webp" alt="" /></div>
-        <figcaption>Sunday naps</figcaption>
-      </figure>
-      <figure class="mm-polaroid" style="left: 9%; bottom: 10%; width: 170px; --r: 5deg; --d: 1s; --dd: -4s; --bg: var(--butter)" aria-hidden="true">
-        <div><img src="/examples/example-hat-lights.webp" alt="" /></div>
-        <figcaption>her favourite spot</figcaption>
-      </figure>
-      <figure class="mm-polaroid" style="right: 8%; bottom: 8%; width: 210px; --r: -5deg; --d: 1.2s; --dd: -6s; --bg: var(--pink)" aria-hidden="true">
-        <div><img src="/examples/example-none.webp" alt="" /></div>
-        <figcaption>the day we met</figcaption>
-      </figure>
+    <div data-site-header></div>
 
-      <div class="mm-hero-text">
-        <p class="mm-hand mm-up" style="--d: 0.1s">for the moments you never want to lose</p>
-        <h1 class="mm-hero-title">
-          <span class="mm-up" style="--d: 0.25s">Some moments</span><br />
-          <span class="mm-up" style="--d: 0.4s">deserve to</span>
-          <em class="mm-up" style="--d: 0.55s">stay.</em>
-        </h1>
-        <p class="mm-hero-lead mm-up" style="--d: 0.75s">
-          We turn a photo of the ones you love into a painted memory. Something to hold, to give, and to keep for years.
-        </p>
-        <a href="#themes" class="mm-cta mm-up" style="--d: 0.9s">
-          Make memories
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
-        </a>
-      </div>
-      <div class="mm-cue" aria-hidden="true"><div></div></div>
-    </section>
-
-    <section class="mm-moments" aria-label="Moments">
-      <div class="mm-wrap">
-        <p class="mm-moments-list">
-          <span class="mm-reveal">The first snow.</span>
-          <span class="mm-reveal" style="--o: 0.75">The Sunday naps.</span>
-          <span class="mm-reveal" style="--o: 0.55">The late-night talks.</span>
-          <em class="mm-reveal">The one who always waits at the door.</em>
-        </p>
-        <p class="mm-moments-lead mm-reveal">
-          These are the things we remember. Not the day, not the place. The feeling. We help you keep it somewhere you'll see it every day.
-        </p>
-      </div>
-      <div class="mm-marquee" aria-hidden="true">
-        <div>
-          <span>first steps · the day we met · Sunday naps · road trips · the first snow · grandma's kitchen · our song · late-night talks · muddy paws ·&#160;</span>
-          <span>first steps · the day we met · Sunday naps · road trips · the first snow · grandma's kitchen · our song · late-night talks · muddy paws ·&#160;</span>
+    <main>
+      <!-- Hero -->
+      <section class="lp-hero" aria-labelledby="hero-title">
+        <div class="lp-hero-art" aria-hidden="true">
+          <img class="st-art lp-hero-left" src="/art/hero-left.webp" alt="" />
+          <img class="st-art lp-hero-right" src="/art/hero-right.webp" alt="" />
         </div>
-      </div>
-    </section>
+        <div class="lp-hero-polaroids" aria-hidden="true">
+          <figure class="st-polaroid" style="--r: -6deg"><img src="/art/pol-dog.webp" alt="" /><figcaption>First snow, 2023 ♡</figcaption></figure>
+          <figure class="st-polaroid" style="--r: 4deg"><img src="/art/pol-jrt.webp" alt="" /><figcaption>Sunday naps ♡</figcaption></figure>
+          <figure class="st-polaroid" style="--r: -3deg"><img src="/art/pol-golden.webp" alt="" /><figcaption>The day we met ♡</figcaption></figure>
+        </div>
+        <div class="lp-hero-text">
+          <span class="lp-up" style="--d: 0s"><svg class="st-ornament" viewBox="0 0 220 48" aria-hidden="true"><path d="M110 20c-9-11-27-18-34-12s9 15 34 12Zm0 0c9-11 27-18 34-12s-9 15-34 12Zm0 0c-12 5-30 14-52 17S14 38 4 30m106-10c12 5 30 14 52 17s44 1 54-7" /><ellipse cx="110" cy="20" rx="4" ry="3.2" /></svg></span>
+          <p class="st-eyebrow lp-up" style="--d: 0.1s">Keepsakes for a life well loved</p>
+          <h1 id="hero-title" class="st-title lp-hero-title lp-up" style="--d: 0.2s">Some moments<br />deserve to <em>stay.</em></h1>
+          <p class="lp-hero-lead lp-up" style="--d: 0.35s">We turn your favorite photos into beautifully personalized keepsakes — something to hold, to give, and to keep for years.</p>
+          <div class="lp-hero-ctas lp-up" style="--d: 0.5s">
+            <a class="st-btn" href="#themes">Make a memory <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M14 6l6 6-6 6" /></svg></a>
+            <a class="st-btn st-btn-ghost" href="./builder.html">Shop keepsakes</a>
+          </div>
+        </div>
+        <div class="lp-strip" aria-hidden="true"><img src="/art/hero-strip.webp" alt="" /></div>
+      </section>
 
-    <section class="mm-how" aria-labelledby="how-title">
-      <div class="mm-wrap mm-wrap-wide">
-        <h2 id="how-title" class="mm-h2">How a moment becomes <em>a memory</em></h2>
-        <ol class="mm-steps">
-          <li class="mm-reveal">
-            <div class="mm-step-art mm-step-photo">
-              <div class="mm-photo-card">
-                <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="12" cy="12" r="3.5" /><path d="M8 5l1.5-2h5L16 5" /></svg>
-              </div>
-            </div>
-            <span class="mm-hand">one</span>
-            <h3>Share a photo</h3>
-            <p>A favourite one from your phone. That's all we need.</p>
+      <!-- Moments -->
+      <section id="moments" class="lp-moments" aria-labelledby="moments-title">
+        <img class="lp-moments-scene" src="/art/moments-scene.webp" alt="A mug with a painted puppy called Luna, next to a candle, books and lavender" />
+        <div class="lp-moments-text">
+          <h2 id="moments-title" class="lp-moments-title">
+            <span class="lp-reveal">The first snow.</span>
+            <span class="lp-reveal" style="--d: 0.08s">The Sunday naps.</span>
+            <span class="lp-reveal" style="--d: 0.16s">The late-night talks.</span>
+            <em class="lp-reveal" style="--d: 0.24s">The ones who always wait at the door.</em>
+          </h2>
+          <p class="lp-moments-lead lp-reveal" style="--d: 0.3s">These are the moments that stay with us — not just the days, but the feelings. At glimmory, we help you turn them into keepsakes that hold a little more of what matters.</p>
+          <a class="st-btn st-btn-light lp-reveal" style="--d: 0.36s" href="#themes">Explore the collection <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M14 6l6 6-6 6" /></svg></a>
+        </div>
+      </section>
+
+      <!-- How it works -->
+      <section id="how" class="lp-how" aria-labelledby="how-title">
+        <h2 id="how-title" class="st-title lp-how-title">How it works</h2>
+        <p class="lp-how-sub">A few simple steps to a lifelong keepsake.</p>
+        <ol class="lp-how-steps">
+          <li class="lp-reveal">
+            <span class="lp-num">1</span>
+            <span class="lp-how-art lp-how-photo"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="18" height="13" rx="2.5" /><circle cx="12" cy="13" r="3.6" /><path d="M8.5 6.5 10 4h4l1.5 2.5" /></svg></span></span>
+            <span><h3>Share a photo</h3><p>Pick a favorite photo from your phone or computer.</p></span>
           </li>
-          <li class="mm-reveal" style="--d: 0.1s">
-            <div class="mm-step-art" style="background: var(--pink)">
-              <img src="/examples/example-hat-scarf.webp" alt="A pet photo painted as a watercolor" />
-            </div>
-            <span class="mm-hand">two</span>
-            <h3>We paint it</h3>
-            <p>In about half a minute, your photo becomes a soft watercolor.</p>
+          <li class="lp-reveal" style="--d: 0.1s">
+            <span class="lp-num">2</span>
+            <span class="lp-how-art lp-how-paint"><img src="/examples/example-hat-scarf.webp" alt="" /></span>
+            <span><h3>We create it</h3><p>We turn it into a custom illustration with care and detail.</p></span>
           </li>
-          <li class="mm-reveal" style="--d: 0.2s">
-            <div class="mm-step-art mm-step-product">
-              <img src="/products/mug.jpg" alt="The painting on a mug" />
-            </div>
-            <span class="mm-hand">three</span>
-            <h3>Keep it close</h3>
-            <p>On the cup you reach for every morning, the pillow on the sofa, the shirt they always borrow.</p>
+          <li class="lp-reveal" style="--d: 0.2s">
+            <span class="lp-num">3</span>
+            <span class="lp-how-art"><img src="/art/how-mug.webp" alt="" /></span>
+            <span><h3>Keep it close</h3><p>Enjoy a personalized keepsake, made to remember what you love.</p></span>
           </li>
         </ol>
-      </div>
-    </section>
+      </section>
 
-    <section id="themes" class="mm-themes" aria-labelledby="themes-title">
-      <div class="mm-wrap mm-wrap-wide">
-        <p class="mm-hand mm-center">let's begin</p>
-        <h2 id="themes-title" class="mm-h2 mm-themes-title">What memories do you<br />want to <em>make?</em></h2>
-        <p class="mm-themes-lead">Pick who it's about. We'll guide you from there.</p>
-
-        <div class="mm-theme-grid">
-          <a href="./builder.html" class="mm-theme-pets" aria-label="Pets: start making memories">
-            <img src="/examples/example-hat-scarf.webp" alt="" />
-            <span class="mm-ready"><span></span>Ready now</span>
-            <span class="mm-theme-name">Pets</span>
-            <span class="mm-theme-text">For the ones with paws, whiskers and the biggest hearts.</span>
-            <span class="mm-theme-go">
-              Start with your pet
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-            </span>
-          </a>
-
-          <ul class="mm-soon" aria-label="Coming soon">
-            <li aria-disabled="true">
-              <div class="mm-soon-top">
-                <span class="mm-soon-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.3 5.9.9-4.2 4.1 1 5.8L12 16.4 6.7 19.1l1-5.8L3.5 9.2l5.9-.9L12 3Z" /></svg></span>
-                <span class="mm-soon-badge">Coming soon</span>
-              </div>
-              <div><div class="mm-soon-name">Kids</div><div class="mm-soon-text">First steps, gap-toothed smiles, the drawings on the fridge.</div></div>
-            </li>
-            <li aria-disabled="true">
-              <div class="mm-soon-top">
-                <span class="mm-soon-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm8 1a3 3 0 1 0 0-6M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M17 14c2.5.3 4 2.6 4 6" /></svg></span>
-                <span class="mm-soon-badge">Coming soon</span>
-              </div>
-              <div><div class="mm-soon-name">Friends</div><div class="mm-soon-text">The ones who knew you before you knew yourself.</div></div>
-            </li>
-            <li aria-disabled="true">
-              <div class="mm-soon-top">
-                <span class="mm-soon-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5C7 16.6 3 13.3 3 8.9 3 6.2 5.1 4 7.7 4c1.8 0 3.3.9 4.3 2.4C13 4.9 14.5 4 16.3 4 18.9 4 21 6.2 21 8.9c0 4.4-4 7.7-9 11.6Z" /></svg></span>
-                <span class="mm-soon-badge">Coming soon</span>
-              </div>
-              <div><div class="mm-soon-name">Love</div><div class="mm-soon-text">Your person, your story, your song.</div></div>
-            </li>
-            <li aria-disabled="true">
-              <div class="mm-soon-top">
-                <span class="mm-soon-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7M5 9.5V20h14V9.5M10 20v-5h4v5" /></svg></span>
-                <span class="mm-soon-badge">Coming soon</span>
-              </div>
-              <div><div class="mm-soon-name">Family</div><div class="mm-soon-text">Everyone around the table, all at once.</div></div>
-            </li>
-          </ul>
+      <!-- Themes: click a small card and it takes the big spot (with the button to start). -->
+      <section id="themes" class="lp-themes" aria-labelledby="themes-title">
+        <div class="lp-themes-art" aria-hidden="true">
+          <img class="st-art lp-themes-left" src="/art/themes-left.webp" alt="" />
+          <img class="st-art lp-themes-right" src="/art/themes-right.webp" alt="" />
+          <img class="st-art lp-themes-flowers" src="/art/flowers.webp" alt="" />
         </div>
-      </div>
-    </section>
+        <svg class="st-ornament" viewBox="0 0 220 48" aria-hidden="true"><path d="M110 20c-9-11-27-18-34-12s9 15 34 12Zm0 0c9-11 27-18 34-12s-9 15-34 12Zm0 0c-12 5-30 14-52 17S14 38 4 30m106-10c12 5 30 14 52 17s44 1 54-7" /><ellipse cx="110" cy="20" rx="4" ry="3.2" /></svg>
+        <p class="st-eyebrow lp-themes-eyebrow">Keepsakes for a life well loved</p>
+        <h2 id="themes-title" class="st-title lp-themes-title">What memories do you <br />want to <em>make?</em></h2>
+        <p class="lp-themes-lead">Pick who it’s about. We’ll guide you from your favorite photo <br />to a personalized keepsake, made with care and detail.</p>
 
-    <footer class="mm-footer">[your shop] · made with care, printed in the EU and US · <a href="mailto:[contact email]">Contact</a></footer>
+        <div class="lp-cats-wrap">
+          <div class="lp-envelope" aria-hidden="true"></div>
+          <div class="lp-cats" data-cats></div>
+        </div>
+      </section>
+
+      <!-- Reviews + values -->
+      <section id="reviews" class="lp-band" aria-label="What people say">
+        <div class="lp-strip lp-strip-band" aria-hidden="true"><img src="/art/wave-strip.webp" alt="" /></div>
+        <figure class="lp-quote">
+          <img class="lp-laurel" src="/art/laurel.webp" alt="" aria-hidden="true" />
+          <div>
+            <svg class="lp-quote-mark" viewBox="0 0 32 24" aria-hidden="true"><path d="M13 2C7 4 3 9 3 15c0 4 2 7 5.5 7S14 19.5 14 16.5 12 12 9 12c0-3.5 2-6 5-7.5L13 2Zm16 0c-6 2-10 7-10 13 0 4 2 7 5.5 7s5.5-2.5 5.5-5.5S28 12 25 12c0-3.5 2-6 5-7.5L29 2Z" /></svg>
+            <blockquote>“[A real customer review goes here.]”</blockquote>
+            <figcaption>— [Customer name] &nbsp;<span aria-label="[Rating]">★★★★★</span></figcaption>
+          </div>
+          <img class="lp-laurel lp-laurel-r" src="/art/laurel.webp" alt="" aria-hidden="true" />
+        </figure>
+        <ul class="lp-values">
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6.5" width="18" height="13" rx="2.5" /><circle cx="12" cy="13" r="3.6" /><path d="M8.5 6.5 10 4h4l1.5 2.5" /></svg>
+            <div><b>Your photo, our art</b><span>Turn real moments into heirloom-quality keepsakes.</span></div>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="9" width="17" height="11.5" rx="1" /><path d="M2.5 9h19M12 9v11.5M12 9c-1.5-4-6-5-6.5-2.5S9 9 12 9Zm0 0c1.5-4 6-5 6.5-2.5S15 9 12 9Z" /></svg>
+            <div><b>Made to be cherished</b><span>Personalized, meaningful, and made with care.</span></div>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5C7 16.6 3 13.3 3 8.9 3 6.2 5.1 4 7.7 4c1.8 0 3.3.9 4.3 2.4C13 4.9 14.5 4 16.3 4 18.9 4 21 6.2 21 8.9c0 4.4-4 7.7-9 11.6Z" /></svg>
+            <div><b>More than a gift</b><span>A lasting reminder of the people and moments you love.</span></div>
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <div data-site-footer></div>
     <script type="module" src="/src/landing.ts"></script>
   </body>
 </html>
