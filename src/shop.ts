@@ -18,8 +18,8 @@ export const SHOP = {
 };
 
 /**
- * The themes on the landing page ("What memories do you want to make?"). For now every theme opens the same
- * builder (the pet one); `?theme=` is passed along so a theme can get its own builder later.
+ * The themes on the landing page ("What memories do you want to make?"). Each opens the builder with `?theme=`;
+ * pets, love and kids have their own design (template.ts TEMPLATES), friends and family use the pet one for now.
  */
 export const THEMES = [
   { id: 'pets', name: 'Pets', text: 'For the ones with paws, whiskers and the biggest hearts.', cta: 'Start with your pet' },
@@ -39,5 +39,3 @@ export const GIFTS: Record<string, { name: string; desc: string; photo: string }
 /** Names for the mug sizes in the size picker. */
 export const SIZE_NAMES: Record<string, string> = { mug: 'Classic', mug15: 'Large' };
 
-/** Ready-made lines for the text above the pet. */
-export const LINE_SUGGESTIONS = ['Merry Christmas', 'Our first Christmas', 'Best friend since 2019', 'Always in our hearts'];

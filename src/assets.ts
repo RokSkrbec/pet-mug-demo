@@ -83,6 +83,45 @@ export const backgroundBlush: Bg = (w, h, u = 1) =>
 ${dots(w, h, count(w, h, u, 110), ['#ffffff', '#efd3cd'], 33, 4 * u)}
 ${scatter(w, h, count(w, h, u, 27), 41, (x, y, i, r) => (i % 3 === 0 ? tree(x, y, (40 + r() * 20) * u, '#a9c4ae') : star(x, y, (12 + r() * 8) * u, '#e0b98a', r() * 60)))}`);
 
+// ---- Love ----
+function heart(x: number, y: number, size: number, color: string, rot: number) {
+  const k = size / 24;
+  return `<path transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) rotate(${rot.toFixed(0)}) scale(${k.toFixed(3)}) translate(-12 -12)" d="M12 21C5 15.5 2 12 2 8.2 2 5.3 4.3 3 7.1 3c1.9 0 3.6 1 4.9 2.6C13.3 4 15 3 16.9 3 19.7 3 22 5.3 22 8.2 22 12 19 15.5 12 21Z" fill="${color}"/>`;
+}
+
+export const backgroundHearts: Bg = (w, h, u = 1) => {
+  const colors = ['#e8a5ae', '#f0c4c4', '#d98d99', '#e9bfc9'];
+  return svg(w, h, `<rect width="${w}" height="${h}" fill="#fdf6f3"/>
+${dots(w, h, count(w, h, u, 110), ['#f2d3d3', '#ffffff'], 7, 4 * u)}
+${scatter(w, h, count(w, h, u, 50), 17, (x, y, i, r) => heart(x, y, (24 + r() * 18) * u, colors[i % colors.length], -25 + r() * 50))}`);
+};
+
+export const backgroundRosy: Bg = (w, h, u = 1) =>
+  svg(w, h, `<rect width="${w}" height="${h}" fill="#f9ecea"/>
+${dots(w, h, count(w, h, u, 150), ['#ffffff', '#efd3cd', '#f3dcd6'], 29, 5 * u)}
+${scatter(w, h, count(w, h, u, 14), 53, (x, y, _i, r) => heart(x, y, (16 + r() * 8) * u, '#e7bcbc', -20 + r() * 40))}`);
+
+// ---- Kids ----
+const KID_COLORS = ['#f4b6c2', '#f7d98b', '#a9cfe8', '#b9dcc0', '#cdb8e6'];
+
+export const backgroundConfetti: Bg = (w, h, u = 1) =>
+  svg(w, h, `<rect width="${w}" height="${h}" fill="#fdfaf3"/>
+${dots(w, h, count(w, h, u, 90), KID_COLORS, 61, 6 * u)}
+${scatter(w, h, count(w, h, u, 60), 67, (x, y, i, r) =>
+  i % 3 === 0
+    ? star(x, y, (13 + r() * 9) * u, KID_COLORS[i % KID_COLORS.length], r() * 60)
+    : `<rect x="${(x - 9 * u).toFixed(0)}" y="${(y - 4 * u).toFixed(0)}" width="${18 * u}" height="${8 * u}" rx="${4 * u}" transform="rotate(${(r() * 180).toFixed(0)} ${x.toFixed(0)} ${y.toFixed(0)})" fill="${KID_COLORS[i % KID_COLORS.length]}"/>`,
+)}`);
+
+function cloud(x: number, y: number, s: number) {
+  return `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(${s.toFixed(3)})" fill="#ffffff"><circle cx="-22" cy="4" r="16"/><circle cx="0" cy="-6" r="22"/><circle cx="24" cy="4" r="15"/><rect x="-38" y="4" width="77" height="16" rx="8"/></g>`;
+}
+
+export const backgroundClouds: Bg = (w, h, u = 1) =>
+  svg(w, h, `<rect width="${w}" height="${h}" fill="#eef5fa"/>
+${dots(w, h, count(w, h, u, 70), ['#ffffff', '#d9e7f1'], 71, 4 * u)}
+${scatter(w, h, count(w, h, u, 26), 79, (x, y, i, r) => (i % 2 ? cloud(x, y, (1.1 + r() * 0.6) * u) : star(x, y, (11 + r() * 7) * u, i % 4 ? '#f2d58f' : '#f4b6c2', r() * 60)))}`);
+
 export const backgroundPlain: Bg = (w, h) => svg(w, h, `<rect width="${w}" height="${h}" fill="#ffffff"/>`);
 
 export function loadImage(src: string): Promise<HTMLImageElement> {

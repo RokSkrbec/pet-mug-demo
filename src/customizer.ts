@@ -19,7 +19,7 @@ import { cutout } from './petPhoto';
 import { Compositor, flatRect, loadMockup, type LoadedMockup, type View } from './photoMockup';
 import { aiEnabled, aiErrorMessage, illustrate, AiError } from './ai';
 import { preloadTurnstile } from './turnstile';
-import { GIFTS, LINE_SUGGESTIONS, SHOP, SIZE_NAMES } from './shop';
+import { GIFTS, SHOP, SIZE_NAMES } from './shop';
 
 export interface Personalization {
   templateId: string;
@@ -61,8 +61,6 @@ export interface CustomizerOptions {
 /** The builder's steps. Everything after "Photo" needs the customer's painted pet. */
 const STEPS = ['Photo', 'Style', 'Words', 'Gift', 'Checkout'];
 const DONE = STEPS.length;
-/** Card colour behind each painting style (Christmas pet template). */
-const STYLE_BG: Record<string, string> = { 'hat-scarf': 'var(--pink)', 'hat-lights': 'var(--butter)', none: 'var(--mint)' };
 const COUNTRIES = ['Slovenia', 'Austria', 'Croatia', 'Germany', 'Italy', 'United States'];
 
 const ICONS: Record<string, string> = {
@@ -92,10 +90,9 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 /** The three things on a print that the customer can move, resize and rotate independently. */
 type El = 'pet' | 'name' | 'greeting';
 type TextEl = Exclude<El, 'pet'>;
-// Two texts: a line above the pet (prefilled with a greeting) and the pet's name under it. An empty text is left off.
+// Two texts: a line above the painting (prefilled with a greeting) and the name(s) under it. An empty text is left off.
 const ELS: El[] = ['pet', 'greeting', 'name'];
 const TEXTS: TextEl[] = ['greeting', 'name'];
-const EL_LABEL: Record<El, string> = { pet: 'Pet', greeting: 'Top line', name: 'Name' };
 
 interface Face {
   face: Konva.Group;
@@ -110,6 +107,9 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
   const tshirt = tpl.products.find((p) => p.colors);
   /** Product families = the product tabs (the 11 oz and 15 oz mug are one tab). */
   const families = [...new Set(tpl.products.map((p) => p.family))];
+  const copy = tpl.copy;
+  /** "Pet" (or "Couple", "Child") / "Top line" / "Name": the edit switch and the order details. */
+  const EL_LABEL: Record<El, string> = { pet: copy.subject, greeting: 'Top line', name: tpl.id === 'love-couple' ? 'Names' : 'Name' };
   const familyProducts = (f: string) => tpl.products.filter((p) => p.family === f);
 
   const state = {
@@ -169,7 +169,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
           <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5C7 16.6 3 13.3 3 8.9 3 6.2 5.1 4 7.7 4c1.8 0 3.3.9 4.3 2.4C13 4.9 14.5 4 16.3 4 18.9 4 21 6.2 21 8.9c0 4.4-4 7.7-9 11.6Z"/></svg>
           <span><b>Live preview</b><i>See your keepsake come to life.</i></span>
         </div>
-        <span class="mb-example" hidden>Example · your pet goes here</span>
+        <span class="mb-example" hidden>${esc(copy.example.badge)}</span>
         <div class="mb-painting" role="status" hidden>
           <div class="mb-sweep" aria-hidden="true"></div>
           <p class="mb-painting-msg"></p>
@@ -189,7 +189,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
             <button type="button" data-tool="zoomOut" aria-label="Smaller" title="Smaller">${icon('zoomOut')}</button>
             <button type="button" data-tool="rotL" aria-label="Rotate left" title="Rotate left">${icon('rotL')}</button>
             <button type="button" data-tool="rotR" aria-label="Rotate right" title="Rotate right">${icon('rotR')}</button>
-            <button type="button" data-tool="mirror" aria-label="Mirror pet" title="Mirror pet">${icon('mirror')}</button>
+            <button type="button" data-tool="mirror" aria-label="Mirror the painting" title="Mirror the painting">${icon('mirror')}</button>
             <button type="button" data-tool="up" aria-label="Move up" title="Move up">${icon('up')}</button>
             <button type="button" data-tool="down" aria-label="Move down" title="Move down">${icon('down')}</button>
             <button type="button" data-tool="left" aria-label="Move left" title="Move left">${icon('left')}</button>
@@ -234,18 +234,16 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
 
     <form class="mb-card" autocomplete="on" novalidate>
       <div class="mb-step" data-step="0">
-        <h1 class="mb-h1">Start with a photo<br>of your <em>best friend</em></h1>
-        <p class="mb-lead">We’ll turn it into a beautiful keepsake, illustrated just for them.</p>
+        <h1 class="mb-h1">${copy.photoTitle}</h1>
+        <p class="mb-lead">${esc(copy.photoLead)}</p>
         <div class="pc-pet"></div>
         <div class="mb-tips">
-          <figure class="mb-tips-photo"><span class="mb-tape" aria-hidden="true"></span><img src="${base}art/tips-dog.webp" alt="A good photo: a dog looking into the camera in daylight"></figure>
+          <figure class="mb-tips-photo"><span class="mb-tape" aria-hidden="true"></span><img src="${esc(copy.tips.img)}" alt="${esc(copy.tips.alt)}"></figure>
           <svg class="mb-tips-arrow" viewBox="0 0 60 30" aria-hidden="true"><path d="M58 10C44 2 24 2 8 18m0 0 2-11M8 18l11-1"/></svg>
           <div>
             <h2>Photo tips for the best result</h2>
             <ul>
-              <li>A clear, front-facing or slightly angled photo</li>
-              <li>Good, natural lighting (daylight works best)</li>
-              <li>The full face, with ears and expression visible</li>
+              ${copy.tips.items.map((t) => `<li>${esc(t)}</li>`).join('')}
               <li>JPG or PNG, any size</li>
             </ul>
           </div>
@@ -274,12 +272,17 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
         <h1 class="mb-h1">Add the <em>words</em></h1>
         <p class="mb-lead">A name, a line, a date. Leave a field empty to leave it off.</p>
         <div class="mb-words">
-          <label class="mb-field"><span class="mb-label">Their name</span>
-            <input type="text" class="mb-input" data-text="name" maxlength="28" placeholder="e.g. Luna" autocomplete="off"></label>
+          <label class="mb-field"><span class="mb-label">${esc(copy.words.nameLabel)}</span>
+            <input type="text" class="mb-input" data-text="name" maxlength="28" placeholder="${esc(copy.words.namePlaceholder)}" autocomplete="off"></label>
           <div class="mb-field">
-            <label class="mb-field"><span class="mb-label">A line above them</span>
-              <input type="text" class="mb-input" data-text="greeting" maxlength="28" placeholder="e.g. Merry Christmas" autocomplete="off"></label>
-            <div class="mb-chips">${LINE_SUGGESTIONS.map((t) => `<button type="button" data-suggest="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+            <label class="mb-field"><span class="mb-label">${esc(copy.words.lineLabel)}</span>
+              ${
+                copy.words.linePrefix
+                  ? // Only the year is typed: the line reads "<prefix><year>" (empty = no line).
+                    `<input type="text" class="mb-input mb-input-year" data-text="greeting" data-prefix="${esc(copy.words.linePrefix)}" inputmode="numeric" maxlength="4" placeholder="${esc(copy.words.linePlaceholder)}" autocomplete="off">`
+                  : `<input type="text" class="mb-input" data-text="greeting" maxlength="28" placeholder="${esc(copy.words.linePlaceholder)}" autocomplete="off">`
+              }</label>
+            ${copy.words.suggestions.length ? `<div class="mb-chips">${copy.words.suggestions.map((t) => `<button type="button" data-suggest="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}
           </div>
           <div class="mb-field">
             <div class="mb-label">Lettering</div>
@@ -332,7 +335,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
           ${field('City', 'city', 'autocomplete="address-level2" required', false)}
           <label class="mb-field-sm mb-span2"><span>Country</span><select class="mb-input" name="country" autocomplete="country-name">${COUNTRIES.map((c) => `<option>${c}</option>`).join('')}</select></label>
           ${field('Your email, for tracking', 'email', 'type="email" autocomplete="email" required')}
-          <label class="mb-field-sm mb-span2"><span>A note in the box <span class="mb-label-note">(optional)</span></span><textarea class="mb-input" name="note" rows="2" maxlength="300" placeholder="Merry Christmas! Love, …"></textarea></label>
+          <label class="mb-field-sm mb-span2"><span>A note in the box <span class="mb-label-note">(optional)</span></span><textarea class="mb-input" name="note" rows="2" maxlength="300" placeholder="${esc(copy.notePlaceholder)}"></textarea></label>
         </div>
         <div class="mb-summary">
           <span data-sum="product"></span><span data-sum="product-price"></span>
@@ -572,7 +575,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     const iw = (img as HTMLCanvasElement).width;
     const ih = (img as HTMLCanvasElement).height;
     const pending = !!state.photo && !mine; // photo uploaded but this style isn't painted (yet)
-    const scale = Math.min(slot.h / ih, (slot.h * 1.1) / iw);
+    const scale = Math.min(slot.h / ih, (slot.w ?? slot.h * 1.1) / iw);
     petFit = scale;
     const w = iw * scale;
     const h = ih * scale;
@@ -1065,7 +1068,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     const n = petName();
     root.querySelectorAll<HTMLElement>('[data-pet-name]').forEach((e) => (e.textContent = n || e.dataset.petName!));
     root.querySelectorAll<HTMLElement>('[data-pet-name-s]').forEach((e) => (e.textContent = n ? `${n}’s` : e.dataset.petNameS!));
-    root.querySelectorAll<HTMLButtonElement>('[data-font]').forEach((b) => (b.textContent = n || 'Luna'));
+    root.querySelectorAll<HTMLButtonElement>('[data-font]').forEach((b) => (b.textContent = n || tpl.petName.default));
   }
 
   function renderPetPanel() {
@@ -1087,13 +1090,13 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
       : state.error
         ? `<span class="is-error">${esc(state.error)}</span>`
         : own()
-          ? `<span class="is-ok">${state.example ? 'Our example dog ✓' : 'Painted ✓'}</span>`
+          ? `<span class="is-ok">${state.example ? esc(copy.example.ok) : 'Painted ✓'}</span>`
           : '<span>Not painted yet</span>';
     const retry = !state.busy && !own() && !state.example && state.triesLeft > 0;
     petEl.innerHTML = `
       <div class="mb-photo">
         <img src="${state.photoThumb}" alt="Your photo">
-        <div class="mb-photo-text"><b>${esc(state.example ? 'example-dog.jpg' : state.photo.name || 'Your photo')}</b>${status}</div>
+        <div class="mb-photo-text"><b>${esc(state.example ? copy.example.file : state.photo.name || 'Your photo')}</b>${status}</div>
         <label class="mb-btn-outline mb-btn-sm${state.busy ? ' is-disabled' : ''}"><input class="mb-file" type="file" accept="image/*" data-photo ${state.busy ? 'disabled' : ''}>Change</label>
       </div>
       ${retry ? '<button type="button" class="mb-btn-outline" data-ai="paint">Try again</button>' : ''}`;
@@ -1118,13 +1121,13 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
           : aiEnabled && state.triesLeft <= 0 ? 'No paintings left'
           : 'Paint this style';
         return `<button type="button" class="mb-style${on ? ' is-active' : ''}" data-style="${s.id}" aria-pressed="${on}" ${state.busy ? 'disabled' : ''}>
-          <span class="mb-style-art" style="background:${STYLE_BG[s.id] ?? 'var(--sand)'}"><img src="${done ? dataUrl(done) : s.example}" alt=""></span>
+          <span class="mb-style-art" style="background:${s.bg ?? 'var(--sand)'}"><img src="${done ? dataUrl(done) : s.example}" alt=""></span>
           <span class="mb-style-body"><b>${esc(s.label)}</b><small>${tag}</small></span>
         </button>`;
       })
       .join('');
     $('[data-styles-lead]').textContent = state.example
-      ? 'This is our example dog. Go back to step 1 to paint your own pet.'
+      ? copy.example.lead
       : aiEnabled
         ? `Switching back to a style you've tried is free. ${state.triesLeft} ${state.triesLeft === 1 ? 'painting' : 'paintings'} left.`
         : 'Switching back to a style you’ve tried is free.';
@@ -1146,7 +1149,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     if (!state.busy) return;
     const t0 = performance.now();
     const who = petName() ? `${petName()}’s` : 'their';
-    const msgs = [`Looking for ${who} best side…`, 'Mixing the watercolours…', 'Painting the fur…', 'Adding the finishing touches…'];
+    const msgs = [`Looking for ${who} best side…`, 'Mixing the watercolours…', copy.paintingStep, 'Adding the finishing touches…'];
     const tick = () => {
       const pct = Math.min(96, Math.round(100 * (1 - Math.exp((performance.now() - t0) / -11000))));
       bar.style.width = `${pct}%`;
@@ -1209,7 +1212,11 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
   $('[data-field=shirtColor]').innerHTML = (tshirt?.colors ?? [])
     .map((c) => `<button type="button" role="radio" data-v="${c.id}" style="--c:${c.hex}" aria-label="${c.label}" title="${c.label}"></button>`)
     .join('');
-  root.querySelectorAll<HTMLInputElement>('[data-text]').forEach((i) => (i.value = state.text[i.dataset.text as TextEl].value));
+  root.querySelectorAll<HTMLInputElement>('[data-text]').forEach((i) => {
+    const v = state.text[i.dataset.text as TextEl].value;
+    const prefix = i.dataset.prefix;
+    i.value = prefix && v.startsWith(prefix) ? v.slice(prefix.length) : v;
+  });
 
   const pick = (e: Event) => (e.target as HTMLElement).closest('button')?.dataset.v;
   root.querySelectorAll<HTMLButtonElement>('[data-product]').forEach((b) =>
@@ -1276,7 +1283,9 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     const i = e.target as HTMLInputElement;
     const el = i.dataset.text as TextEl | undefined;
     if (!el) return;
-    state.text[el].value = i.value;
+    const prefix = i.dataset.prefix;
+    if (prefix) i.value = i.value.replace(/\D/g, ''); // year: digits only
+    state.text[el].value = prefix ? (i.value ? prefix + i.value : '') : i.value;
     applyText(el);
     if (el === 'name') renderNames();
   });
@@ -1379,10 +1388,10 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     await paint(state.style);
   }
 
-  /** "Try our example dog": the template's example pictures stand in for the painting (no AI call). */
+  /** "Use a sample photo": the template's example pictures stand in for the painting (no AI call). */
   function useExample() {
     revokeThumb();
-    state.photo = new File([], 'example-dog.jpg');
+    state.photo = new File([], copy.example.file);
     state.photoThumb = exampleImgs[state.style].src;
     state.example = true;
     state.error = '';
@@ -1437,7 +1446,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
   // ---------- order ----------
   function readyForExport() {
     if (own()) return true;
-    say(state.busy ? 'Please wait until your pet is painted.' : "Please upload your pet's photo first.", true);
+    say(state.busy ? copy.waitPaint : copy.needPhoto, true);
     return false;
   }
 

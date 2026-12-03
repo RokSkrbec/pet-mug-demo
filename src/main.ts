@@ -1,10 +1,13 @@
 import './style.css';
 import { mountSite } from './site';
 import { mountCustomizer, type Checkout, type Personalization } from './customizer';
-import { christmasPet } from './template';
+import { christmasPet, TEMPLATES } from './template';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-const testMode = new URLSearchParams(location.search).has('printful');
+const params = new URLSearchParams(location.search);
+const testMode = params.has('printful');
+// The landing page's themes open the builder with ?theme=: pets (Christmas), love and kids have their own design.
+const template = TEMPLATES[params.get('theme') ?? ''] ?? christmasPet;
 mountSite();
 
 // In the standalone demo, "Pay" takes no payment: the thank-you screen shows what the shop would receive.
@@ -29,7 +32,7 @@ function demoOrder(p: Personalization, c: Checkout) {
 let check: Awaited<ReturnType<typeof import('./printfulCheck')['mountPrintfulCheck']>> | undefined;
 let summary: ((o: import('./printfulCheck').DraftOrder) => string) | undefined;
 
-void mountCustomizer(document.querySelector('#customizer')!, christmasPet, {
+void mountCustomizer(document.querySelector('#customizer')!, template, {
   payLabel: testMode ? 'Create test order' : undefined,
   payNote: testMode
     ? 'Test mode: creates a Printful draft order to a test address. It is not produced or charged unless you confirm it in Printful.'

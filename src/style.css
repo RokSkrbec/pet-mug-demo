@@ -105,6 +105,7 @@
 .mb-adjust-top { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
 .mb .mb-adjust-done { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; min-width: 44px; padding: 0 16px 0 12px; border: 1.5px solid var(--pine); border-radius: 999px; background: transparent; color: var(--pine); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .mb .mb-adjust-done:hover { background: #fbf3ec; }
+.mb-input-year { max-width: 160px; letter-spacing: 0.04em; }
 .pc-hint { color: var(--muted-strong); font-size: 13px; margin: 8px 0 0; text-align: center; }
 .pc-hint-touch { display: none; }
 @media (hover: none) and (pointer: coarse) {
@@ -307,7 +308,7 @@ textarea.mb-input { resize: vertical; }
   .mb-steps-num { width: 27px; height: 27px; font-size: 15px; }
   .mb-steps-line { width: 12px; margin: 0 2px; }
   .mb-live { left: -6px; top: -14px; padding: 10px 12px; }
-  .mb-example { top: auto; bottom: 12px; }
+  .mb-example { top: auto; bottom: 14px; max-width: calc(100% - 158px); text-align: center; line-height: 1.3; border-radius: 14px; }
   .mb-live b { font-size: 15px; }
   .mb-live i { font-size: 12.5px; }
   .mb-live svg { width: 20px; height: 20px; }

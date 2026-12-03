@@ -9,7 +9,7 @@
 //      * input size/type validation, output fixed at 1K
 //      * Cloudflare Turnstile bot check on every request (when TURNSTILE_SECRET is set)
 //  - caches results in KV (photo + exact prompt → illustration, 7 days): a repeat costs nothing and no try
-//  - prompts live HERE, the browser only sends an accessory id, so the endpoint
+//  - prompts live HERE (pets, love, kids), the browser only sends a style id, so the endpoint
 //    can't be abused as a general-purpose image generator.
 //
 // It also hosts the Printful endpoints (print files, Printful mockups, draft orders): see printful.ts.
@@ -51,24 +51,54 @@ async function humanCheck(env: Env, token: unknown, ip: string) {
   return !!out?.success;
 }
 
-const STYLE =
+// Green screen: the browser keys it out (src/chromaKey.ts). White would eat into white fur / clothes.
+const greenScreen = (what: string) =>
+  'Place it on a perfectly flat, solid pure green background (#00FF00), like a chroma-key green screen: one uniform ' +
+  'color from edge to edge, with no gradient, no texture, no paper grain, no vignette, no shadow, no ground and no ' +
+  `scenery. Paint ${what} with clean edges against the green. Do not use this bright green anywhere on ${what}, ` +
+  'their clothes or the decorations, and do not let green light reflect onto them. No text and no frame.';
+
+// Pets (Christmas). Kept word for word: the prompt is part of the cache key.
+const PET =
   'Turn the animal in this photo into a soft, hand-painted watercolor illustration in gentle pastel colors, ' +
   'like a cute Christmas greeting card. Keep the exact same animal: same breed, fur colors, markings, eye color, ' +
   'ear shape and pose, so the owner instantly recognizes their own pet. Show only the animal, complete and not cropped. ' +
-  // Green screen: the browser keys it out (src/chromaKey.ts). White would eat into white fur.
   'Place it on a perfectly flat, solid pure green background (#00FF00), like a chroma-key green screen: one uniform ' +
   'color from edge to edge, with no gradient, no texture, no paper grain, no vignette, no shadow, no ground and no ' +
   'scenery. Paint the animal with clean edges against the green. Do not use this bright green anywhere on the animal ' +
   'or its accessories, and do not let green light reflect onto the fur. No text and no frame.';
 
-const ACCESSORIES: Record<string, string> = {
-  none: '',
-  'hat-scarf':
-    'Give the animal a red Santa hat that sits naturally on its head, fitted around the ears, and a cozy knitted scarf ' +
-    'with soft red, sage-green and cream stripes wrapped around its neck.',
-  'hat-lights':
-    'Give the animal a red Santa hat that sits naturally on its head, fitted around the ears, and wrap a string of small ' +
-    'pastel-colored Christmas lights loosely around its body.',
+// Love: the couple in the photo, together.
+const COUPLE =
+  'Turn the two people in this photo into a soft, hand-painted watercolor illustration in gentle pastel colors, ' +
+  'like a romantic greeting card. Keep both people instantly recognizable: the same faces, face shapes, hair styles ' +
+  'and hair colors, skin tones, eye colors, facial hair, glasses and clothing colors, and the same closeness and pose ' +
+  'as in the photo. Warm, natural smiles. Show only the two of them together as a half-length portrait, from the head ' +
+  'down to the waist, with some empty green space all around them so nothing touches the edge of the image. Below the ' +
+  'waist the painting gently ends in loose, feathered watercolor brush strokes, like a vignette, never a straight cut. ' +
+  'Respectful and tasteful, like a portrait a professional illustrator would paint. ' +
+  greenScreen('the couple');
+
+// Kids: the child in the photo.
+const CHILD =
+  'Turn the child in this photo into a soft, hand-painted watercolor illustration in gentle pastel colors, like a ' +
+  "sweet page from a children's picture book. Keep the exact same child: the same face, hair style and hair color, " +
+  'skin tone, eye color, expression and clothing colors, so the parents instantly recognize their own child. ' +
+  'Show only the child, the whole body from head to toe including the feet and shoes, with some empty green space ' +
+  'all around so nothing touches the edge of the image. Wholesome and age-appropriate. ' +
+  greenScreen('the child');
+
+/** Style id → prompt. The browser only sends the id (see template.ts `styles`). */
+const PROMPTS: Record<string, string> = {
+  none: PET,
+  'hat-scarf': `${PET} Give the animal a red Santa hat that sits naturally on its head, fitted around the ears, and a cozy knitted scarf with soft red, sage-green and cream stripes wrapped around its neck.`,
+  'hat-lights': `${PET} Give the animal a red Santa hat that sits naturally on its head, fitted around the ears, and wrap a string of small pastel-colored Christmas lights loosely around its body.`,
+  'love-hearts': `${COUPLE} Add a few small pastel pink and soft red watercolor hearts floating just around and above their heads, close to them.`,
+  'love-roses': `${COUPLE} One of them holds a small bouquet of soft blush-pink and cream roses tied with a pink ribbon, and a few loose rose petals drift close around them.`,
+  'love-none': COUPLE,
+  'kids-balloons': `${CHILD} The child happily holds the strings of three round pastel balloons (soft pink, butter yellow and powder blue) that float just above their head.`,
+  'kids-teddy': `${CHILD} The child hugs a small, soft, light-brown teddy bear with a pink bow, and a few tiny pastel yellow stars float close around them.`,
+  'kids-none': CHILD,
 };
 
 const MAX_IMAGE_BYTES = 2.5 * 1024 * 1024;
@@ -192,7 +222,7 @@ export default {
       return json({ error: 'bad_json' }, 400, cors);
     }
     const { accessory = 'none', image, mime = 'image/jpeg', token, fresh = false } = payload;
-    if (!(accessory in ACCESSORIES)) return json({ error: 'bad_accessory' }, 400, cors);
+    if (!(accessory in PROMPTS)) return json({ error: 'bad_accessory' }, 400, cors);
     if (!MIME_OK.has(mime)) return json({ error: 'bad_mime' }, 400, cors);
     if (typeof image !== 'string' || !image.length || (image.length * 3) / 4 > MAX_IMAGE_BYTES) return json({ error: 'bad_image' }, 400, cors);
 
@@ -210,7 +240,7 @@ export default {
 
     // ---- cache: same photo + same prompt = same request. Free, and doesn't use a try. ----
     // "Paint again" sends fresh=true: skip the lookup (they want a new picture), but store the new result.
-    const prompt = `${STYLE} ${ACCESSORIES[accessory]}`.trim();
+    const prompt = PROMPTS[accessory];
     const cacheKey = `img:${env.MOCK === '1' ? 'mock:' : ''}${await sha256(`${prompt}\n${mime}\n${image}`)}`;
     if (!fresh) {
       const hit = await env.LIMITS.get<{ image: string; mime: string }>(cacheKey, 'json');

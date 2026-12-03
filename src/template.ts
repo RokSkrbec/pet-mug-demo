@@ -4,11 +4,12 @@
 // One template = one design (pet illustration + name + greeting) that can be shown on several products.
 // The AI illustration is generated once and reused on every product (no extra cost per product).
 // Products are printed by Printful: print sizes, placements and variant ids come from Printful's API.
-import { backgroundStars, backgroundSnow, backgroundBlush, backgroundPlain } from './assets';
+import { backgroundStars, backgroundSnow, backgroundBlush, backgroundPlain, backgroundHearts, backgroundRosy, backgroundConfetti, backgroundClouds } from './assets';
 import type { PhotoMockupDef } from './photoMockup';
 
 const examples = `${import.meta.env.BASE_URL}examples/`;
 const mockups = `${import.meta.env.BASE_URL}mockups/`;
+const art = `${import.meta.env.BASE_URL}art/`;
 
 export type MockupKind = 'mug' | 'pillow' | 'tshirt';
 
@@ -59,6 +60,28 @@ export interface ProductDef {
   printful: PrintfulDef;
 }
 
+/** Words and pictures that depend on who is in the photo (a pet, a couple, a child). */
+export interface TemplateCopy {
+  /** What gets painted: on the Pet/Name/Top line switch and in the order ("Pet", "Couple", "Child"). */
+  subject: string;
+  /** Photo step: heading (HTML) and the line under it. */
+  photoTitle: string;
+  photoLead: string;
+  /** Photo tips: example photo and the first three tips ("JPG or PNG, any size" is added). */
+  tips: { img: string; alt: string; items: string[] };
+  /** "Use a sample photo": file name shown, status, the line on the Style step, the badge on the preview. */
+  example: { file: string; ok: string; lead: string; badge: string };
+  /** Painting overlay: the third message (after "Mixing the watercolours…"). */
+  paintingStep: string;
+  /** Messages when Continue is pressed too early. */
+  needPhoto: string;
+  waitPaint: string;
+  /** Words step. `linePrefix`: the top line is "<prefix><year>" and the customer only types the year. */
+  words: { nameLabel: string; namePlaceholder: string; lineLabel: string; linePlaceholder: string; suggestions: string[]; linePrefix?: string };
+  /** Placeholder of the gift note at checkout. */
+  notePlaceholder: string;
+}
+
 export interface Template {
   id: string;
   name: string;
@@ -68,17 +91,18 @@ export interface Template {
   backgrounds: { id: string; label: string; render: (w: number, h: number, unit?: number) => string; textColor: string }[];
   fonts: string[];
   textColors: string[];
-  /** Pet in design units, relative to the design centre: x = centre, y = bottom of pet, h = max height. */
-  pet: { x: number; y: number; h: number };
+  /** Painting in design units, relative to the design centre: x = centre, y = bottom, h = max height, w = max width. */
+  pet: { x: number; y: number; h: number; w?: number };
   petName: { default: string; fontSize: number; gap: number };
   greetingDefault: string;
   /** Allowed zoom, relative to each product's default scale. */
   zoom: { min: number; max: number };
   /** AI illustration styles. `id` must match a prompt in worker/src/index.ts. `example` is shown before upload. */
-  styles: { id: string; label: string; example: string }[];
+  styles: { id: string; label: string; example: string; /** card colour behind it */ bg?: string }[];
   defaultStyle: string;
   /** AI tries per uploaded photo (the worker also enforces per-visitor/day limits). */
   ai: { triesPerPhoto: number };
+  copy: TemplateCopy;
 }
 
 export const christmasPet: Template = {
@@ -222,10 +246,125 @@ export const christmasPet: Template = {
   greetingDefault: 'Merry Christmas',
   zoom: { min: 0.3, max: 2.5 },
   styles: [
-    { id: 'hat-scarf', label: 'Santa hat + scarf', example: `${examples}example-hat-scarf.webp` },
-    { id: 'hat-lights', label: 'Santa hat + lights', example: `${examples}example-hat-lights.webp` },
-    { id: 'none', label: 'No accessories', example: `${examples}example-none.webp` },
+    { id: 'hat-scarf', label: 'Santa hat + scarf', example: `${examples}example-hat-scarf.webp`, bg: 'var(--pink)' },
+    { id: 'hat-lights', label: 'Santa hat + lights', example: `${examples}example-hat-lights.webp`, bg: 'var(--butter)' },
+    { id: 'none', label: 'No accessories', example: `${examples}example-none.webp`, bg: 'var(--mint)' },
   ],
   defaultStyle: 'hat-scarf',
   ai: { triesPerPhoto: 10 },
+  copy: {
+    subject: 'Pet',
+    photoTitle: 'Start with a photo<br>of your <em>best friend</em>',
+    photoLead: 'We’ll turn it into a beautiful keepsake, illustrated just for them.',
+    tips: {
+      img: `${art}tips-dog.webp`,
+      alt: 'A good photo: a dog looking into the camera in daylight',
+      items: ['A clear, front-facing or slightly angled photo', 'Good, natural lighting (daylight works best)', 'The full face, with ears and expression visible'],
+    },
+    example: { file: 'example-dog.jpg', ok: 'Our example dog ✓', lead: 'This is our example dog. Go back to step 1 to paint your own pet.', badge: 'Example · your pet goes here' },
+    paintingStep: 'Painting the fur…',
+    needPhoto: "Please upload your pet's photo first.",
+    waitPaint: 'Please wait until your pet is painted.',
+    words: {
+      nameLabel: 'Their name',
+      namePlaceholder: 'e.g. Luna',
+      lineLabel: 'A line above them',
+      linePlaceholder: 'e.g. Merry Christmas',
+      suggestions: ['Merry Christmas', 'Our first Christmas', 'Best friend since 2019', 'Always in our hearts'],
+    },
+    notePlaceholder: 'Merry Christmas! Love, …',
+  },
 };
+
+/** Shared by the people themes: the same products and lettering, its own painting, backgrounds and words. */
+const people = { products: christmasPet.products, defaultProduct: 'mug', fonts: christmasPet.fonts, textColors: christmasPet.textColors, zoom: christmasPet.zoom, ai: christmasPet.ai };
+
+// Love: a photo of a couple → the two of them painted together, with "Together since <year>" and their names.
+export const loveCouple: Template = {
+  ...people,
+  id: 'love-couple',
+  name: 'Love',
+  backgrounds: [
+    { id: 'hearts', label: 'Little hearts', render: backgroundHearts, textColor: '#a8646c' },
+    { id: 'rosy', label: 'Soft blush', render: backgroundRosy, textColor: '#a8646c' },
+    { id: 'plain', label: 'Plain white', render: backgroundPlain, textColor: '#3f3f46' },
+  ],
+  pet: { x: 0, y: 220, h: 560, w: 720 },
+  petName: { default: 'Ana & Luka', fontSize: 130, gap: 0 },
+  greetingDefault: 'Together since 2019',
+  styles: [
+    { id: 'love-hearts', label: 'Little hearts', example: `${examples}example-love-hearts.webp`, bg: 'var(--pink)' },
+    { id: 'love-roses', label: 'Roses', example: `${examples}example-love-roses.webp`, bg: 'var(--butter)' },
+    { id: 'love-none', label: 'Just the two of you', example: `${examples}example-love-none.webp`, bg: 'var(--mint)' },
+  ],
+  defaultStyle: 'love-hearts',
+  copy: {
+    subject: 'Couple',
+    photoTitle: 'Start with a photo<br>of the <em>two of you</em>',
+    photoLead: 'We’ll paint you together, with a little love around you.',
+    tips: {
+      img: `${art}tips-couple.webp`,
+      alt: 'A good photo: a couple close together, both faces visible, in daylight',
+      items: ['Both of you in the photo, close together', 'Faces clearly visible, looking at the camera', 'Good, natural lighting (daylight works best)'],
+    },
+    example: { file: 'example-couple.jpg', ok: 'Our example couple ✓', lead: 'This is our example couple. Go back to step 1 to paint the two of you.', badge: 'Example · the two of you go here' },
+    paintingStep: 'Painting the two of you…',
+    needPhoto: 'Please upload a photo of the two of you first.',
+    waitPaint: 'Please wait until your painting is ready.',
+    words: {
+      nameLabel: 'Your names',
+      namePlaceholder: 'e.g. Ana & Luka',
+      lineLabel: 'Together since',
+      linePlaceholder: 'e.g. 2019',
+      suggestions: [],
+      linePrefix: 'Together since ',
+    },
+    notePlaceholder: 'Happy anniversary! Love, …',
+  },
+};
+
+// Kids: a photo of a child → painted like a picture-book page, with a few playful things around them.
+export const kidsPortrait: Template = {
+  ...people,
+  id: 'kids-portrait',
+  name: 'Kids',
+  backgrounds: [
+    { id: 'confetti', label: 'Confetti', render: backgroundConfetti, textColor: '#3f3f46' },
+    { id: 'clouds', label: 'Little clouds', render: backgroundClouds, textColor: '#5f7a96' },
+    { id: 'plain', label: 'Plain white', render: backgroundPlain, textColor: '#3f3f46' },
+  ],
+  pet: { x: 0, y: 220, h: 600, w: 640 },
+  petName: { default: 'Mia', fontSize: 140, gap: -10 },
+  greetingDefault: 'Our little star',
+  styles: [
+    { id: 'kids-balloons', label: 'Balloons', example: `${examples}example-kids-balloons.webp`, bg: 'var(--butter)' },
+    { id: 'kids-teddy', label: 'Teddy + stars', example: `${examples}example-kids-teddy.webp`, bg: 'var(--pink)' },
+    { id: 'kids-none', label: 'Just them', example: `${examples}example-kids-none.webp`, bg: 'var(--mint)' },
+  ],
+  defaultStyle: 'kids-balloons',
+  copy: {
+    subject: 'Child',
+    photoTitle: 'Start with a photo<br>of your <em>little one</em>',
+    photoLead: 'We’ll paint them like a page from a picture book.',
+    tips: {
+      img: `${art}tips-kid.webp`,
+      alt: 'A good photo: a smiling child, the whole body visible, in daylight',
+      items: ['Just your child in the photo, ideally the whole body', 'Face clearly visible, looking at the camera', 'Good, natural lighting (daylight works best)'],
+    },
+    example: { file: 'example-child.jpg', ok: 'Our example child ✓', lead: 'This is our example child. Go back to step 1 to paint your own little one.', badge: 'Example · your little one goes here' },
+    paintingStep: 'Painting the little details…',
+    needPhoto: "Please upload your child's photo first.",
+    waitPaint: 'Please wait until the painting is ready.',
+    words: {
+      nameLabel: 'Their name',
+      namePlaceholder: 'e.g. Mia',
+      lineLabel: 'A line above them',
+      linePlaceholder: 'e.g. Our little star',
+      suggestions: ['Our little star', 'Happy birthday', 'Little explorer', 'Made with love'],
+    },
+    notePlaceholder: 'Happy birthday, little one! Love, …',
+  },
+};
+
+/** Landing-page theme id → builder template. Themes without their own template yet use the pet one. */
+export const TEMPLATES: Record<string, Template> = { pets: christmasPet, love: loveCouple, kids: kidsPortrait };

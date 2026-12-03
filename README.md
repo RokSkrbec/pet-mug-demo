@@ -12,8 +12,10 @@ npm run build    # static files in dist/ → deploy to Cloudflare Pages / Vercel
 
 - **`index.html`: landing page.** Hero, "moments", how it works, then the theme picker ("What memories do you want to
   make?"): all five themes (Pets, Kids, Friends, Love, Family) are open. The big card has the Start button; clicking a
-  small card swaps it into the big spot (View Transitions). Every theme opens the same builder for now
-  (`builder.html?theme=<id>`, the parameter isn't used yet).
+  small card swaps it into the big spot (View Transitions). Each theme opens `builder.html?theme=<id>`: **pets**
+  (Christmas pet), **love** (a couple painted together, "Together since <year>" + names) and **kids** (a child,
+  picture-book style) have their own template (`TEMPLATES` in `src/template.ts`); friends and family use the pet one
+  for now.
 - **`builder.html`: the gift builder.** Banner, step bar, the live product preview with the product / size / colour
   picker under it on the left, one step at a time on the right: Photo → Style → Words → Gift → Checkout → thank-you
   screen. Photos can be dropped on the upload box. "Use a sample photo" walks through it without the AI. Checkout is a
@@ -35,13 +37,13 @@ review quote on the landing page and the rating in builder.html). Colours and fo
 
 | File | What it does |
 |---|---|
-| `src/template.ts` | Template = pure data (print size, backgrounds, styles + example images, fonts, limits). |
+| `src/template.ts` | Template = pure data (print size, backgrounds, styles + example images, fonts, limits, and `copy`: the wording that depends on who's in the photo). Three templates: `christmasPet`, `loveCouple`, `kidsPortrait`. New theme = new template + its prompts in `worker/src/index.ts` (`PROMPTS`) + example images in `public/examples/`. |
 | `src/assets.ts` | Background patterns generated as SVG. |
 | `src/petPhoto.ts` | Photo downscale for upload; cut-out of the AI illustration + trim. |
 | `src/chromaKey.ts` | Green-screen key: the AI paints the pet on flat green, this removes it (with soft edges and no green halo). No ML model, ~40 ms. |
 | `src/ai.ts` | Client for the AI worker. |
 | `src/customizer.ts` | `mountCustomizer(el, template, { onCheckout, payLabel, payNote })`: the step-by-step builder. One pet, product switcher (+ size). A print has `faces` (2 on a mug) with the same design on each; three independent elements (pet, line above, name; an empty text is left off) can be moved directly on the product mockup: tap to select, drag, handles, wheel/pinch zoom, arrow keys, plus the tools under "Adjust the layout" (mirror, reset). One lettering and colour for both texts; positions are kept per product. |
-| `src/shop.ts` | Shop details (name, placeholders for prices/delivery/free-shipping amount), the themes, product texts, line suggestions. |
+| `src/shop.ts` | Shop details (name, placeholders for prices/delivery/free-shipping amount), the themes, product texts. |
 | `src/site.ts` / `site.css` | Shared header (announcement bar, nav, Shop menu), footer, buttons, ornaments. In Shopify the theme provides these. |
 | `src/landing.ts` / `landing.css` | Landing page: theme picker and swap, scroll reveals. |
 | `src/builder-page.css` | Builder page banner and "Why glimmory?" strip. |
@@ -93,7 +95,7 @@ through a tiny Cloudflare Worker in [`worker/`](worker/) that holds the key and 
 | Allowed websites | worker, CORS | `ALLOWED_ORIGINS` |
 | Bot check on every request (Cloudflare Turnstile, invisible for almost everyone) | browser + worker | on when `TURNSTILE_SECRET` is set |
 | Result cache: same photo + same prompt → stored illustration, free and no try used ("Paint again" skips it) | worker, KV, 7 days | – |
-| Fixed prompts (browser only sends an accessory id), input ≤ 2.5 MB, output 1K | worker | – |
+| Fixed prompts (browser only sends a style id, see `PROMPTS`), input ≤ 2.5 MB, output 1K | worker | – |
 
 Counters reset at 00:00 UTC. KV is eventually consistent, so limits are approximate (fine as a budget guard).
 
