@@ -274,8 +274,10 @@ textarea.mb-input { resize: vertical; }
 
 /* nav */
 .mb-nav { position: relative; margin-top: 26px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
-.mb-nav [data-nav=back] { position: absolute; left: -8px; top: 0; }
-.mb-nav [data-nav=next] { width: min(403px, 100%); min-height: 54px; font-size: 20px; }
+/* Back sits next to Continue (never on top of it); Continue takes the rest of the row, up to the design's width. */
+.mb-nav [data-nav=back] { flex: none; margin-left: -12px; }
+.mb-nav [data-nav=next] { flex: 1 1 0; max-width: 403px; min-width: 0; min-height: 54px; font-size: 20px; padding: 0 24px; }
+.mb-nav [data-nav=back]:not([hidden]) ~ [data-nav=next] { max-width: none; }
 .mb-nav-msg { order: 2; flex-basis: 100%; margin: 0; text-align: center; font-size: 14px; color: var(--pine-soft); }
 .mb-nav-msg:empty { display: none; }
 .mb-nav-msg.is-error { color: var(--error); }
