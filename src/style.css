@@ -33,7 +33,15 @@
 
 /* ---- preview ---- */
 .mb-stage-box { position: relative; border-radius: 18px; background: #f3e3d6; box-shadow: 0 1px 2px rgba(90, 60, 40, 0.06); }
-.mb-stage-box > .pc-stage { border-radius: 18px; overflow: hidden; }
+.mb-stage-wrap { position: relative; }
+.mb-stage-wrap > .pc-stage { border-radius: 18px; overflow: hidden; }
+.mb-adjust-btn {
+  position: absolute; left: 14px; bottom: 14px; z-index: 2; display: inline-flex; align-items: center; gap: 7px; min-height: 42px; padding: 0 18px 0 13px;
+  border: 0; border-radius: 999px; background: rgba(253, 247, 243, 0.95); color: var(--pine); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+  box-shadow: 0 2px 10px rgba(60, 40, 30, 0.16);
+}
+.mb-adjust-btn:hover { background: #fff; }
+.mb-adjust-btn svg { width: 19px; height: 19px; }
 /* pan-y: the page still scrolls when you swipe over the product; touches on the design itself are captured by Konva. */
 .pc-stage { width: 100%; touch-action: pan-y; outline: none; }
 .pc-stage:focus-visible { box-shadow: inset 0 0 0 3px var(--rose); }
@@ -93,27 +101,24 @@
 .mb-giftnote img { position: absolute; right: 4px; top: 50%; width: 92px; transform: translateY(-50%); mask-image: radial-gradient(closest-side, #000 62%, transparent); }
 
 /* "Adjust the layout": the precise tools, out of the way until wanted. */
-.mb-adjust { margin-top: 12px; background: rgba(253, 247, 243, 0.7); border: 1px solid #f0e0d7; border-radius: 18px; padding: 0 16px; }
-.mb-adjust summary { min-height: 48px; display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; list-style: none; }
-.mb-adjust summary::-webkit-details-marker { display: none; }
-.mb-adjust summary::after { content: '+'; margin-left: auto; font-size: 20px; font-weight: 400; }
-.mb-adjust[open] summary::after { content: '–'; }
-.mb-adjust[open] { padding-bottom: 16px; }
-.pc-hint { color: var(--muted-strong); font-size: 14px; margin: 0 0 12px; }
+.mb-adjust { padding: 12px 14px 12px; border-top: 1px solid #e9d3c6; }
+.mb-adjust-top { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.mb .mb-adjust-done { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; min-width: 44px; padding: 0 16px 0 12px; border: 1.5px solid var(--pine); border-radius: 999px; background: transparent; color: var(--pine); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.mb .mb-adjust-done:hover { background: #fbf3ec; }
+.pc-hint { color: var(--muted-strong); font-size: 13px; margin: 8px 0 0; text-align: center; }
 .pc-hint-touch { display: none; }
 @media (hover: none) and (pointer: coarse) {
   .pc-hint-mouse { display: none; }
   .pc-hint-touch { display: inline; }
 }
-.pc-els { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
-.pc-els > span { color: var(--muted-strong); font-size: 14px; margin-right: 4px; }
-.pc-els button { flex: 1; max-width: 140px; min-height: 40px; background: #fff; border: 1px solid var(--line-input); border-radius: 999px; cursor: pointer; font-weight: 600; }
+.pc-els { flex: 1; min-width: 0; display: flex; gap: 6px; }
+.pc-els button { flex: 1 1 0; min-width: 0; max-width: 130px; min-height: 40px; padding: 0 8px; background: #fff; border: 1px solid var(--line-input); border-radius: 999px; cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pc-els button.is-active { background: var(--pine); border-color: var(--pine); color: #fbf3ea; }
-.pc-tools { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; }
-.pc-tools + .pc-tools { margin-top: 8px; }
-.pc-tools-wide { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; }
-.pc-tools button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; background: #f6e8df; border: 0; border-radius: 12px; cursor: pointer; font-weight: 600; }
-.pc-tools button:hover { background: #f1dcd1; }
+.pc-tools { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
+.pc-tools button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0; background: #fbf3ec; color: var(--pine); border: 0; border-radius: 12px; cursor: pointer; }
+/* Mirror only applies to the pet: keep its slot so the buttons don't jump. */
+.pc-tools button:disabled { opacity: 0.3; cursor: default; }
+.pc-tools button:not(:disabled):hover { background: #f1dcd1; }
 .pc-tools button.is-active { background: var(--pink); }
 
 /* ---- step card (right) ---- */
@@ -287,11 +292,10 @@ textarea.mb-input { resize: vertical; }
   .mb-main { grid-template-columns: minmax(0, 1fr); gap: 22px; }
   /* Phones/tablets: preview, then the step, then the product picker and layout tools (the step is the next action). */
   .mb-preview { display: contents; }
-  .mb-stage-box, .mb-panel, .mb-adjust, .mb-card { max-width: 560px; width: 100%; margin: 0 auto; }
+  .mb-stage-box, .mb-panel, .mb-card { max-width: 560px; width: 100%; margin: 0 auto; }
   .mb-stage-box { order: 1; }
   .mb-card { order: 2; }
   .mb-panel { order: 3; }
-  .mb-adjust { order: 4; margin-top: -10px; }
 }
 @media (max-width: 600px) {
   .mb { padding: 0 16px 28px; }
@@ -322,7 +326,10 @@ textarea.mb-input { resize: vertical; }
   .mb-trust li { padding: 0; }
   .mb-trust li + li { border-left: 0; border-top: 1px solid #ecd7cc; padding-top: 10px; }
   .mb-trust br { display: none; }
-  .pc-tools:not(.pc-tools-wide) { grid-template-columns: repeat(4, 1fr); }
+  .pc-tools { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .mb-adjust { padding: 10px 10px 10px; }
+  .mb .mb-adjust-done { padding: 0; }
+  .mb-adjust-done span { display: none; }
   .pc-swatches { grid-template-columns: repeat(2, 1fr); }
   .mb-fonts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* The Continue bar sticks to the bottom; before there's a painted pet the photo picker is the only action. */

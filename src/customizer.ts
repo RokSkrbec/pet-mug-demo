@@ -80,6 +80,8 @@ const ICONS: Record<string, string> = {
   tshirt: '<path d="M9 4l-5 3 2 4 2-1v10h8V10l2 1 2-4-5-3a3 3 0 0 1-6 0z"/>',
   upload: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  move: '<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
+  reset: '<path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v5h5"/><circle cx="12" cy="12" r="1.2"/>',
 };
 const icon = (k: string) =>
   `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]}</svg>`;
@@ -93,7 +95,7 @@ type TextEl = Exclude<El, 'pet'>;
 // Two texts: a line above the pet (prefilled with a greeting) and the pet's name under it. An empty text is left off.
 const ELS: El[] = ['pet', 'greeting', 'name'];
 const TEXTS: TextEl[] = ['greeting', 'name'];
-const EL_LABEL: Record<El, string> = { pet: 'Pet', greeting: 'Line above', name: 'Name' };
+const EL_LABEL: Record<El, string> = { pet: 'Pet', greeting: 'Top line', name: 'Name' };
 
 interface Face {
   face: Konva.Group;
@@ -158,7 +160,10 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     <div class="mb-main">
     <section class="mb-preview" aria-label="Live preview">
       <div class="mb-stage-box">
-        <div class="pc-stage" tabindex="0" aria-label="Product preview. Drag the design. Arrow keys move it, plus and minus zoom."></div>
+        <div class="mb-stage-wrap">
+          <div class="pc-stage" tabindex="0" aria-label="Product preview. Drag the design. Arrow keys move it, plus and minus zoom."></div>
+          <button type="button" class="mb-adjust-btn" aria-expanded="false" aria-controls="mb-adjust">${icon('move')}<span>Adjust</span></button>
+        </div>
         <div class="mb-live" aria-hidden="true">
           <span class="mb-live-tape"></span>
           <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5C7 16.6 3 13.3 3 8.9 3 6.2 5.1 4 7.7 4c1.8 0 3.3.9 4.3 2.4C13 4.9 14.5 4 16.3 4 18.9 4 21 6.2 21 8.9c0 4.4-4 7.7-9 11.6Z"/></svg>
@@ -171,6 +176,28 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
           <div class="mb-bar" aria-hidden="true"><div></div></div>
         </div>
         <div class="mb-confetti" aria-hidden="true"></div>
+        <!-- Layout tools: attached under the image so the result is always in view while adjusting (also on a phone). -->
+        <div class="mb-adjust" id="mb-adjust" role="group" aria-label="Adjust the layout" hidden>
+          <div class="mb-adjust-top">
+            <div class="pc-els" role="radiogroup" aria-label="What to edit">
+              ${ELS.map((el) => `<button type="button" role="radio" data-el="${el}">${EL_LABEL[el]}</button>`).join('')}
+            </div>
+            <button type="button" class="mb-adjust-done" aria-label="Done adjusting">${icon('check')}<span>Done</span></button>
+          </div>
+          <div class="pc-tools">
+            <button type="button" data-tool="zoomIn" aria-label="Bigger" title="Bigger">${icon('zoomIn')}</button>
+            <button type="button" data-tool="zoomOut" aria-label="Smaller" title="Smaller">${icon('zoomOut')}</button>
+            <button type="button" data-tool="rotL" aria-label="Rotate left" title="Rotate left">${icon('rotL')}</button>
+            <button type="button" data-tool="rotR" aria-label="Rotate right" title="Rotate right">${icon('rotR')}</button>
+            <button type="button" data-tool="mirror" aria-label="Mirror pet" title="Mirror pet">${icon('mirror')}</button>
+            <button type="button" data-tool="up" aria-label="Move up" title="Move up">${icon('up')}</button>
+            <button type="button" data-tool="down" aria-label="Move down" title="Move down">${icon('down')}</button>
+            <button type="button" data-tool="left" aria-label="Move left" title="Move left">${icon('left')}</button>
+            <button type="button" data-tool="right" aria-label="Move right" title="Move right">${icon('right')}</button>
+            <button type="button" data-tool="reset" aria-label="Reset positions" title="Reset positions">${icon('reset')}</button>
+          </div>
+          <p class="pc-hint"><span class="pc-hint-mouse">Or drag it on the product · drag a corner to resize</span><span class="pc-hint-touch">Or drag it on the product · pinch to resize</span></p>
+        </div>
       </div>
 
       <div class="mb-panel">
@@ -203,28 +230,6 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
         </div>
       </div>
 
-      <details class="mb-adjust">
-        <summary>Adjust the layout</summary>
-        <p class="pc-hint"><span class="pc-hint-mouse">Click the pet or a text on the product to select it. Drag to move it, drag a corner to resize, or use the buttons below.</span><span class="pc-hint-touch">Tap the pet or a text on the product to select it. Drag to move it, pinch to resize, or use the buttons below.</span></p>
-        <div class="pc-els" role="radiogroup" aria-label="What to edit">
-          <span>Edit:</span>
-          ${ELS.map((el) => `<button type="button" role="radio" data-el="${el}">${EL_LABEL[el]}</button>`).join('')}
-        </div>
-        <div class="pc-tools">
-          <button type="button" data-tool="zoomIn" aria-label="Zoom in" title="Zoom in">${icon('zoomIn')}</button>
-          <button type="button" data-tool="zoomOut" aria-label="Zoom out" title="Zoom out">${icon('zoomOut')}</button>
-          <button type="button" data-tool="rotL" aria-label="Rotate left" title="Rotate left">${icon('rotL')}</button>
-          <button type="button" data-tool="rotR" aria-label="Rotate right" title="Rotate right">${icon('rotR')}</button>
-          <button type="button" data-tool="up" aria-label="Move up" title="Move up">${icon('up')}</button>
-          <button type="button" data-tool="down" aria-label="Move down" title="Move down">${icon('down')}</button>
-          <button type="button" data-tool="left" aria-label="Move left" title="Move left">${icon('left')}</button>
-          <button type="button" data-tool="right" aria-label="Move right" title="Move right">${icon('right')}</button>
-        </div>
-        <div class="pc-tools pc-tools-wide">
-          <button type="button" data-tool="mirror">${icon('mirror')}<span>Mirror pet</span></button>
-          <button type="button" data-tool="reset"><span>Reset positions</span></button>
-        </div>
-      </details>
     </section>
 
     <form class="mb-card" autocomplete="on" novalidate>
@@ -649,7 +654,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
       b.setAttribute('aria-checked', String(b.dataset.el === el));
     });
     root.querySelectorAll<HTMLElement>('[data-text]').forEach((f) => f.classList.toggle('is-editing', f.dataset.text === el));
-    mirrorBtn.hidden = el !== 'pet';
+    mirrorBtn.disabled = el !== 'pet'; // mirror is for the pet only (kept in place so the buttons don't jump)
     uiLayer.batchDraw();
   }
   const deselect = () => select(state.selected, -1);
@@ -670,6 +675,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     if (!hit) return deselect();
     select(...hit);
     if (hit[0] === 'pet' && !state.photo) openUpload(); // tapping the example pet invites the upload
+    else setAdjust(true);
   });
   // Pressing on an element selects it immediately (so you see handles while dragging).
   stage.on('mousedown touchstart', (e) => {
@@ -729,11 +735,11 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     fn();
   });
 
-  // "Edit:" switch (the easy way to pick a small text on a phone)
+  // Pet / text switch (the easy way to pick a small text on a phone)
   root.querySelectorAll<HTMLButtonElement>('[data-el]').forEach((b) => b.addEventListener('click', () => select(b.dataset.el as El)));
 
   // Toolbar
-  const mirrorBtn = $('[data-tool=mirror]');
+  const mirrorBtn = $<HTMLButtonElement>('[data-tool=mirror]');
   root.querySelectorAll<HTMLButtonElement>('[data-tool]').forEach((b) =>
     b.addEventListener('click', () => {
       if (selFace < 0) select(state.selected);
@@ -762,6 +768,40 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
       }
     }),
   );
+
+  // "Adjust" strip under the image: opens from the pill on the image, or by tapping the pet or a text on the product.
+  const adjustEl = $('.mb-adjust');
+  const adjustBtn = $<HTMLButtonElement>('.mb-adjust-btn');
+  const previewEl = $('.mb-preview');
+  function setAdjust(open: boolean, focus = false) {
+    if (open === !adjustEl.hidden) return;
+    adjustEl.hidden = !open;
+    adjustBtn.hidden = open || step === DONE;
+    adjustBtn.setAttribute('aria-expanded', String(open));
+    if (open) {
+      if (selFace < 0) select(state.selected);
+      if (focus) $<HTMLButtonElement>('.pc-els .is-active').focus({ preventScroll: true });
+      // Phone: the strip must be on screen with the image (it's attached right under it).
+      const r = adjustEl.getBoundingClientRect();
+      if (r.bottom > innerHeight) adjustEl.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    } else {
+      deselect();
+      if (focus) adjustBtn.focus({ preventScroll: true });
+    }
+    stick();
+  }
+  adjustBtn.addEventListener('click', () => setAdjust(true, true));
+  $('.mb-adjust-done').addEventListener('click', () => setAdjust(false, true));
+  adjustEl.addEventListener('keydown', (e) => e.key === 'Escape' && setAdjust(false, true));
+
+  // Desktop: the preview column sticks while the step card scrolls. When it's taller than the screen it sticks by its
+  // bottom instead (so nothing is out of reach) — except while adjusting, when the image itself stays in view.
+  function stick() {
+    const h = previewEl.offsetHeight;
+    previewEl.style.top = `${adjustEl.hidden ? Math.min(12, innerHeight - h - 12) : 12}px`;
+  }
+  new ResizeObserver(stick).observe(previewEl);
+  addEventListener('resize', stick);
 
   // ---------- preview layout + photo compositing ----------
   function layout() {
@@ -1012,6 +1052,8 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     });
     // Until there's a painted pet the Continue button is disabled (and, on a phone, not shown: the photo picker is the only action).
     $('.mb-nav').hidden = step === DONE;
+    if (step === DONE) setAdjust(false);
+    adjustBtn.hidden = step === DONE || !adjustEl.hidden;
     $('.mb-nav').classList.toggle('is-waiting', step === 0 && !own());
     backBtn.hidden = step === 0;
     nextBtn.querySelector('span')!.textContent = NEXT[Math.min(step, NEXT.length - 1)];
