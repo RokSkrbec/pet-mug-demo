@@ -290,7 +290,7 @@ export const loveCouple: Template = {
     { id: 'plain', label: 'Plain white', render: backgroundPlain, textColor: '#3f3f46' },
   ],
   pet: { x: 0, y: 220, h: 560, w: 720 },
-  petName: { default: 'Ana & Luka', fontSize: 130, gap: 0 },
+  petName: { default: 'Emma & James', fontSize: 130, gap: 0 },
   greetingDefault: 'Together since 2019',
   styles: [
     { id: 'love-hearts', label: 'Little hearts', example: `${examples}example-love-hearts.webp`, bg: 'var(--pink)' },
@@ -313,7 +313,7 @@ export const loveCouple: Template = {
     waitPaint: 'Please wait until your painting is ready.',
     words: {
       nameLabel: 'Your names',
-      namePlaceholder: 'e.g. Ana & Luka',
+      namePlaceholder: 'e.g. Emma & James',
       lineLabel: 'Together since',
       linePlaceholder: 'e.g. 2019',
       suggestions: [],
