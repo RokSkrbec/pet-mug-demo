@@ -19,14 +19,14 @@ export const SHOP = {
 
 /**
  * The themes on the landing page ("What memories do you want to make?"). Each opens the builder with `?theme=`;
- * pets, love and kids have their own design (template.ts TEMPLATES), friends and family use the pet one for now.
+ * pets, love and kids have their own design (template.ts TEMPLATES). `soon`: shown as "Coming soon", not clickable yet.
  */
-export const THEMES = [
+export const THEMES: { id: string; name: string; text: string; cta: string; soon?: boolean }[] = [
   { id: 'pets', name: 'Pets', text: 'For the ones with paws, whiskers and the biggest hearts.', cta: 'Start with your pet' },
   { id: 'kids', name: 'Kids', text: 'First steps, gap-toothed smiles, and a childhood to remember.', cta: 'Start with your little one' },
-  { id: 'friends', name: 'Friends', text: 'The ones who knew you before you knew yourself.', cta: 'Start with your friends' },
   { id: 'love', name: 'Love', text: 'Your person, your story, your song.', cta: 'Start with your person' },
-  { id: 'family', name: 'Family', text: 'Everyone around the table, all at once.', cta: 'Start with your family' },
+  { id: 'friends', name: 'Friends', text: 'The ones who knew you before you knew yourself.', cta: 'Start with your friends', soon: true },
+  { id: 'family', name: 'Family', text: 'Everyone around the table, all at once.', cta: 'Start with your family', soon: true },
 ];
 
 /** How each product family is presented in the "Gift" step and the product picker under the preview. */

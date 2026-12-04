@@ -11,11 +11,11 @@ npm run build    # static files in dist/ → deploy to Cloudflare Pages / Vercel
 ## Pages
 
 - **`index.html`: landing page.** Hero, "moments", how it works, then the theme picker ("What memories do you want to
-  make?"): all five themes (Pets, Kids, Friends, Love, Family) are open. The big card has the Start button; clicking a
+  make?"): five themes (Pets, Kids, Love, Friends, Family). The big card has the Start button; clicking a
   small card swaps it into the big spot (View Transitions). Each theme opens `builder.html?theme=<id>`: **pets**
   (Christmas pet), **love** (a couple painted together, "Together since <year>" + names) and **kids** (a child,
-  picture-book style) have their own template (`TEMPLATES` in `src/template.ts`); friends and family use the pet one
-  for now.
+  picture-book style) have their own template (`TEMPLATES` in `src/template.ts`). Friends and Family show a "Coming
+  soon" tape and aren't clickable yet (`soon` in `src/shop.ts`).
 - **`builder.html`: the gift builder.** Banner, step bar, the live product preview with the product / size / colour
   picker under it on the left, one step at a time on the right: Photo → Style → Words → Gift → Checkout → thank-you
   screen. Photos can be dropped on the upload box. "Use a sample photo" walks through it without the AI. Checkout is a

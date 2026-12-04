@@ -20,8 +20,8 @@ const io = new IntersectionObserver(
 document.querySelectorAll('.lp-reveal').forEach((el) => io.observe(el));
 
 // ---- themes ----
-// All five themes are open. The first card in the grid is the big one (with the "Start" button); clicking a small
-// card swaps it into the big spot and the big one moves into its place. Every theme opens the same builder for now.
+// The first card in the grid is the big one (with the "Start" button); clicking a small card swaps it into the big
+// spot and the big one moves into its place. Themes marked `soon` show a "Coming soon" tape and can't be picked.
 const CAT_ICON: Record<string, string> = {
   pets: '<path d="M12 11c-3 0-6 3.6-6 6.2 0 1.6 1.4 2.3 3 2.3 1.2 0 2-.6 3-.6s1.8.6 3 .6c1.6 0 3-.7 3-2.3C18 14.6 15 11 12 11Z"/><ellipse cx="6.5" cy="9" rx="1.9" ry="2.4"/><ellipse cx="10" cy="5.6" rx="1.9" ry="2.4"/><ellipse cx="14" cy="5.6" rx="1.9" ry="2.4"/><ellipse cx="17.5" cy="9" rx="1.9" ry="2.4"/>',
   kids: '<path d="M12 3.5l2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.5l-5.1 2.7 1-5.7-4.1-4 5.7-.8L12 3.5Z"/>',
@@ -35,6 +35,15 @@ const HEART_CLIP =
 const grid = document.querySelector<HTMLElement>('[data-cats]')!;
 grid.innerHTML = THEMES.map((t) => {
   const art = `<div class="lp-cat-art"><img src="${base}art/art-${t.id}.webp" alt=""></div>`;
+  if (t.soon)
+    // Not ready yet: a small card with a "Coming soon" tape, not clickable.
+    return `<article class="lp-cat is-soon" data-theme="${t.id}" style="view-transition-name: cat-${t.id}">
+    <span class="lp-cat-soon">Coming soon</span>
+    ${art}
+    <h3 class="lp-cat-name"><svg class="lp-cat-icon" viewBox="0 0 24 24" aria-hidden="true">${CAT_ICON[t.id]}</svg><span>${t.name}</span></h3>
+    <p class="lp-cat-text">${t.text}</p>
+    <svg class="lp-cat-line" viewBox="0 0 100 8" aria-hidden="true"><path d="M2 6c20-4 50-5 96-2"/></svg>
+  </article>`;
   return `<article class="lp-cat" data-theme="${t.id}" style="view-transition-name: cat-${t.id}">
     ${HEART_CLIP}
     ${art}
@@ -50,7 +59,9 @@ const sync = () =>
   [...grid.children].forEach((c, i) => {
     c.classList.toggle('is-featured', i === 0);
     // The small cards are buttons; the big card's button is its "Start" link.
-    c.querySelector<HTMLButtonElement>('.lp-cat-pick')!.hidden = i === 0;
+    const pick = c.querySelector<HTMLButtonElement>('.lp-cat-pick');
+    if (!pick) return; // "Coming soon" card
+    pick.hidden = i === 0;
     c.querySelector<HTMLAnchorElement>('.lp-cat-cta')!.tabIndex = i === 0 ? 0 : -1;
   });
 sync();

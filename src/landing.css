@@ -116,6 +116,15 @@
 .lp-cat-text { margin-top: calc(var(--k) * 8); padding: 0 calc(var(--k) * 10); font-family: var(--font-hand); font-size: calc(var(--k) * 17); line-height: 1.5; color: #34332f; }
 .lp-cat-line { width: calc(var(--k) * 68); height: calc(var(--k) * 8); margin-top: auto; fill: none; stroke: #d7a3ad; stroke-width: 1.6; stroke-linecap: round; }
 .lp-cat-cta, .lp-clip { display: none !important; }
+.lp-cat.is-soon { cursor: default; }
+.lp-cat.is-soon:hover { transform: rotate(var(--r)); box-shadow: var(--shadow-paper); }
+.lp-cat.is-soon .lp-cat-art img { filter: saturate(0.55); opacity: 0.8; }
+.lp-cat.is-soon .lp-cat-name, .lp-cat.is-soon .lp-cat-text { opacity: 0.7; }
+.lp-cat-soon {
+  position: absolute; top: calc(var(--k) * 10); left: 50%; z-index: 2; transform: translateX(-50%) rotate(-3deg); white-space: nowrap;
+  padding: calc(var(--k) * 5) calc(var(--k) * 16); background: rgba(232, 214, 186, 0.94); clip-path: polygon(2% 8%, 98% 0, 100% 92%, 0 100%);
+  font-size: max(10px, calc(var(--k) * 11.5)); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #5b4a3c;
+}
 .lp-cat-pick { position: absolute; inset: 0; z-index: 2; border: 0; background: none; border-radius: inherit; cursor: pointer; }
 
 /* The big card */

@@ -38,6 +38,8 @@ img { max-width: 100%; }
 .st-menu { position: absolute; top: calc(100% + 8px); left: -16px; margin: 0; padding: 8px; list-style: none; min-width: 180px; background: var(--cream-light); border-radius: 14px; box-shadow: var(--shadow-paper); }
 .st-menu a { display: block; padding: 10px 12px; border-radius: 10px; text-decoration: none; font-weight: 500; }
 .st-menu a:hover { background: var(--blush); }
+.st-menu-soon { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 12px; font-weight: 500; color: var(--muted-strong, #6b6660); cursor: default; }
+.st-menu-soon small { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--rose); white-space: nowrap; }
 .st-icons { display: flex; align-items: center; gap: 26px; }
 .st-icon { position: relative; display: grid; place-items: center; width: 26px; height: 26px; color: #1f2c25; background: none; border: 0; padding: 0; text-decoration: none; }
 .st-icon svg { width: 23px; height: 23px; }
