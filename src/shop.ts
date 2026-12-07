@@ -18,7 +18,7 @@ export const SHOP = {
 };
 
 /**
- * The themes on the landing page ("What memories do you want to make?"). Each opens the builder with `?theme=`;
+ * The themes on the landing page ("What memories do you want to make?"). Each opens its products (collection.html?theme=), and a product opens the builder;
  * pets, love and kids have their own design (template.ts TEMPLATES). `soon`: shown as "Coming soon", not clickable yet.
  */
 export const THEMES: { id: string; name: string; text: string; cta: string; soon?: boolean }[] = [

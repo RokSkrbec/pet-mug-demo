@@ -56,6 +56,8 @@ export interface CustomizerOptions {
   payLabel?: string;
   /** Small print under the checkout summary. */
   payNote?: string;
+  /** Product to start with: a product id ("mug15") or a family ("pillow"). Default: the template's. */
+  product?: string;
 }
 
 /** The builder's steps. Everything after "Photo" needs the customer's painted pet. */
@@ -112,8 +114,9 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
   const EL_LABEL: Record<El, string> = { pet: copy.subject, greeting: 'Top line', name: tpl.id === 'love-couple' ? 'Names' : 'Name' };
   const familyProducts = (f: string) => tpl.products.filter((p) => p.family === f);
 
+  const start = tpl.products.find((p) => p.id === opts.product) ?? tpl.products.find((p) => p.family === opts.product);
   const state = {
-    product: tpl.defaultProduct,
+    product: start?.id ?? tpl.defaultProduct,
     background: tpl.backgrounds[0].id,
     shirtColor: tshirt?.colors?.[0].id ?? '',
     shirtSize: tshirt?.sizes?.includes('M') ? 'M' : (tshirt?.sizes?.[0] ?? ''),
@@ -144,6 +147,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     /** Element positions per product (each product has its own print area); missing = product default. */
     transforms: {} as Record<string, Partial<Record<El, Transform>>>,
   };
+  if (start) state.familyPick[start.family] = start.id;
   const own = () => state.illustrations[state.style];
 
   const base = import.meta.env.BASE_URL;

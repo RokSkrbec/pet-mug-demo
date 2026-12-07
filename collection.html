@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Keepsakes · glimmory</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..500&family=Figtree:wght@400;500;600;700&family=Nothing+You+Could+Do&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/collection.css" />
+  </head>
+  <body>
+    <div data-site-header></div>
+
+    <section class="bp-banner" aria-labelledby="cl-title">
+      <div class="bp-banner-art" aria-hidden="true">
+        <img class="st-art bp-banner-left" src="/art/banner-left.webp" alt="" />
+        <img class="st-art bp-banner-right" src="/art/banner-right.webp" alt="" />
+      </div>
+      <div class="bp-banner-text">
+        <p class="st-eyebrow" data-eyebrow>Collection</p>
+        <h1 id="cl-title" class="st-title bp-title">Choose your <em>keepsake</em></h1>
+        <p class="bp-sub" data-sub></p>
+      </div>
+    </section>
+
+    <main class="cl" id="collection">
+      <div class="cl-bar">
+        <nav class="cl-crumbs" aria-label="Breadcrumb"><a href="./">Home</a><span aria-hidden="true">/</span><span data-crumb aria-current="page"></span></nav>
+        <p class="cl-count" data-count></p>
+      </div>
+      <ul class="cl-grid" data-products></ul>
+    </main>
+
+    <section class="bp-why" aria-labelledby="why-title">
+      <h2 id="why-title" class="bp-why-title">Why glimmory?</h2>
+      <ul>
+        <li><img src="/art/why-heart.webp" alt="" /><div><b>Personal &amp; meaningful</b><span>Turn everyday moments into lasting keepsakes.</span></div></li>
+        <li><img src="/art/why-bow.webp" alt="" /><div><b>Artfully made</b><span>Custom illustrations with thoughtful detail.</span></div></li>
+        <li><img src="/art/why-gift.webp" alt="" /><div><b>Gift-ready</b><span>A heartfelt gift for someone you love.</span></div></li>
+        <li><img src="/art/why-paw.webp" alt="" /><div><b>Loved by [thousands]</b><span>[RATING]★ average review from happy customers.</span></div></li>
+      </ul>
+      <img class="bp-knit" src="/art/knit-edge.webp" alt="" aria-hidden="true" />
+    </section>
+
+    <div data-site-footer></div>
+    <script type="module" src="/src/collection.ts"></script>
+  </body>
+</html>

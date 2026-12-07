@@ -12,10 +12,12 @@ npm run build    # static files in dist/ → deploy to Cloudflare Pages / Vercel
 
 - **`index.html`: landing page.** Hero, "moments", how it works, then the theme picker ("What memories do you want to
   make?"): five themes (Pets, Kids, Love, Friends, Family). The big card has the Start button; clicking a
-  small card swaps it into the big spot (View Transitions). Each theme opens `builder.html?theme=<id>`: **pets**
+  small card swaps it into the big spot (View Transitions). Each theme opens its products, `collection.html?theme=<id>`: **pets**
   (Christmas pet), **love** (a couple painted together, "Together since <year>" + names) and **kids** (a child,
   picture-book style) have their own template (`TEMPLATES` in `src/template.ts`). Friends and Family show a "Coming
   soon" tape and aren't clickable yet (`soon` in `src/shop.ts`).
+- **`collection.html`: the theme's products** as a shop grid (product photo, name, price placeholder). A card opens
+  `builder.html?theme=<id>&product=<family>` with that product already picked.
 - **`builder.html`: the gift builder.** Banner, step bar, the live product preview with the product / size / colour
   picker under it on the left, one step at a time on the right: Photo → Style → Words → Gift → Checkout → thank-you
   screen. Photos can be dropped on the upload box. "Use a sample photo" walks through it without the AI. Checkout is a
@@ -42,10 +44,11 @@ review quote on the landing page and the rating in builder.html). Colours and fo
 | `src/petPhoto.ts` | Photo downscale for upload; cut-out of the AI illustration + trim. |
 | `src/chromaKey.ts` | Green-screen key: the AI paints the pet on flat green, this removes it (with soft edges and no green halo). No ML model, ~40 ms. |
 | `src/ai.ts` | Client for the AI worker. |
-| `src/customizer.ts` | `mountCustomizer(el, template, { onCheckout, payLabel, payNote })`: the step-by-step builder. One pet, product switcher (+ size). A print has `faces` (2 on a mug) with the same design on each; three independent elements (pet, line above, name; an empty text is left off) can be moved directly on the product mockup: tap to select, drag, handles, wheel/pinch zoom, arrow keys, plus the tools under "Adjust the layout" (mirror, reset). One lettering and colour for both texts; positions are kept per product. |
+| `src/customizer.ts` | `mountCustomizer(el, template, { onCheckout, payLabel, payNote, product })`: the step-by-step builder. One pet, product switcher (+ size). A print has `faces` (2 on a mug) with the same design on each; three independent elements (pet, line above, name; an empty text is left off) can be moved directly on the product mockup: tap to select, drag, handles, wheel/pinch zoom, arrow keys, plus the tools under "Adjust the layout" (mirror, reset). One lettering and colour for both texts; positions are kept per product. |
 | `src/shop.ts` | Shop details (name, placeholders for prices/delivery/free-shipping amount), the themes, product texts. |
 | `src/site.ts` / `site.css` | Shared header (announcement bar, nav, Shop menu), footer, buttons, ornaments. In Shopify the theme provides these. |
 | `src/landing.ts` / `landing.css` | Landing page: theme picker and swap, scroll reveals. |
+| `src/collection.ts` / `collection.css` | The store step: a theme's products as shop cards. |
 | `src/builder-page.css` | Builder page banner and "Why glimmory?" strip. |
 | `src/printfulCheck.ts` | Shop-owner tool (`?printful`): Printful's own mockups and draft orders for the current design. |
 | `src/photoMockup.ts` | Photo-realistic preview: warps the print onto a real product photo and multiplies it with the photo's shading. |

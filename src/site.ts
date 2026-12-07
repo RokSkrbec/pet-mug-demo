@@ -45,7 +45,7 @@ export function mountSite() {
           <div class="st-shop">
             <button type="button" class="st-link" aria-expanded="false" aria-controls="st-shop-menu">Shop ${icon('chevD', 15)}</button>
             <ul class="st-menu" id="st-shop-menu" hidden>
-              ${THEMES.map((t) => (t.soon ? `<li><span class="st-menu-soon">${t.name}<small>Coming soon</small></span></li>` : `<li><a href="${base}builder.html?theme=${t.id}">${t.name}</a></li>`)).join('')}
+              ${THEMES.map((t) => (t.soon ? `<li><span class="st-menu-soon">${t.name}<small>Coming soon</small></span></li>` : `<li><a href="${base}collection.html?theme=${t.id}">${t.name}</a></li>`)).join('')}
             </ul>
           </div>
           <a class="st-link" href="${base}#how">How it works</a>

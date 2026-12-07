@@ -6,7 +6,7 @@ import { christmasPet, TEMPLATES } from './template';
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const params = new URLSearchParams(location.search);
 const testMode = params.has('printful');
-// The landing page's themes open the builder with ?theme=: pets (Christmas), love and kids have their own design.
+// The landing page's themes lead (via collection.html) to the builder with ?theme=: pets (Christmas), love and kids have their own design.
 const template = TEMPLATES[params.get('theme') ?? ''] ?? christmasPet;
 mountSite();
 
@@ -34,6 +34,8 @@ let summary: ((o: import('./printfulCheck').DraftOrder) => string) | undefined;
 
 void mountCustomizer(document.querySelector('#customizer')!, template, {
   payLabel: testMode ? 'Create test order' : undefined,
+  // A product card on collection.html opens the builder with that product already picked.
+  product: params.get('product') ?? undefined,
   payNote: testMode
     ? 'Test mode: creates a Printful draft order to a test address. It is not produced or charged unless you confirm it in Printful.'
     : 'This is a demo: no payment is taken and nothing is shipped.',

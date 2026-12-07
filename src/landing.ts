@@ -50,7 +50,7 @@ grid.innerHTML = THEMES.map((t) => {
     <h3 class="lp-cat-name"><svg class="lp-cat-icon" viewBox="0 0 24 24" aria-hidden="true">${CAT_ICON[t.id]}</svg><span>${t.name}</span></h3>
     <p class="lp-cat-text">${t.text}</p>
     <svg class="lp-cat-line" viewBox="0 0 100 8" aria-hidden="true"><path d="M2 6c20-4 50-5 96-2"/></svg>
-    <a class="st-btn lp-cat-cta" href="${base}builder.html?theme=${t.id}">${t.cta} <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M14 6l6 6-6 6"/></svg></a>
+    <a class="st-btn lp-cat-cta" href="${base}collection.html?theme=${t.id}">${t.cta} <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M14 6l6 6-6 6"/></svg></a>
     <button type="button" class="lp-cat-pick" aria-label="${t.name}: show this theme"></button>
   </article>`;
 }).join('');
