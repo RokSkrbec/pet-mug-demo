@@ -17,7 +17,9 @@ npm run build    # static files in dist/ → deploy to Cloudflare Pages / Vercel
   picture-book style) have their own template (`TEMPLATES` in `src/template.ts`). Friends and Family show a "Coming
   soon" tape and aren't clickable yet (`soon` in `src/shop.ts`).
 - **`collection.html`: the theme's products** as a shop grid (product photo, name, price placeholder). A card opens
-  `builder.html?theme=<id>&product=<family>` with that product already picked.
+  `builder.html?theme=<id>&product=<family>` with that product already picked. The card photos
+  (`public/products/card-<theme>-<family>.webp`) are the builder's own preview of the theme's example; re-render them
+  with `scripts/card-images.mjs` when a template's look changes.
 - **`builder.html`: the gift builder.** Banner, step bar, the live product preview with the product / size / colour
   picker under it on the left, one step at a time on the right: Photo → Style → Words → Gift → Checkout → thank-you
   screen. Photos can be dropped on the upload box. "Use a sample photo" walks through it without the AI. Checkout is a
