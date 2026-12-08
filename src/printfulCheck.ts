@@ -5,7 +5,7 @@
 // visible in the Printful dashboard with real costs, but never produced or charged until someone confirms it.
 //
 // Needs the worker's DEV_KEY (asked for once, kept in this browser).
-import type { Personalization } from './customizer';
+import type { Checkout, Personalization } from './customizer';
 
 const ENDPOINT = (import.meta.env.VITE_AI_ENDPOINT ?? '').replace(/\/$/, '');
 const KEY_STORE = 'pc-dev-key';
@@ -107,14 +107,15 @@ export function mountPrintfulCheck(host: HTMLElement, api: { exportPersonalizati
   }
 
   /** Upload the print files and create a Printful DRAFT order (also used by "Buy" on the ?printful page). */
-  async function draft(p: Personalization, progress: (t: string) => void = say): Promise<DraftOrder> {
+  async function draft(p: Personalization, progress: (t: string) => void = say, to?: Checkout): Promise<DraftOrder> {
     if (!keyIn.value.trim()) throw new Error('Enter the dev key in the "Printful check" panel below the editor first.');
     saveKey(keyIn.value.trim());
     const up = await upload(p, progress);
     progress('Creating a Printful draft order…');
     const o = await call<Omit<DraftOrder, 'label'>>('/printful/draft', {
       method: 'POST',
-      body: JSON.stringify(up),
+      // With a checkout address (the "Create test order" button) the draft goes there; without, to Printful's test address.
+      body: JSON.stringify({ ...up, ...(to && { recipient: { name: to.name, address1: to.street, zip: to.postcode, city: to.city, country_code: to.country, email: to.email } }) }),
       headers: { 'Content-Type': 'application/json' },
     });
     return { ...o, label: up.label };

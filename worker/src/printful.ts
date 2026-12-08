@@ -4,7 +4,8 @@
 //   GET  /f/<id>.png             the stored print file (Printful downloads it from here)   [public, unguessable id]
 //   POST /printful/mockups       ask Printful to render its own mockups of our print files [dev key]
 //   GET  /printful/mockups?task= poll that task                                              [dev key]
-//   POST /printful/draft         create a DRAFT order (never confirmed = never charged)     [dev key]
+//   POST /printful/draft         create a DRAFT order to `recipient` or a test address      [dev key]
+//                                (never confirmed in the dashboard = never produced or charged)
 //
 // For now these are a verification tool for the shop owner (does our print really fit Printful's products?), so
 // everything that talks to Printful needs the DEV_KEY secret. With Shopify, print files will be uploaded at
@@ -32,7 +33,7 @@ const PRODUCTS: Record<number, { name: string; sizes: Record<string, [number, nu
 };
 const MUG_15OZ = 4830;
 
-/** Where test orders go. A draft order is never produced or charged. */
+/** Where drafts from the "Printful check" panel go (the checkout sends its own address). Never produced unless confirmed. */
 const TEST_RECIPIENT = {
   name: 'Test Customer',
   address1: 'Slovenska cesta 1',
@@ -43,7 +44,18 @@ const TEST_RECIPIENT = {
 };
 
 type Json = (body: unknown, status?: number) => Response;
-type OrderBody = { product?: unknown; variant?: unknown; files?: unknown; label?: unknown };
+type OrderBody = { product?: unknown; variant?: unknown; files?: unknown; label?: unknown; recipient?: unknown };
+type Recipient = typeof TEST_RECIPIENT;
+
+/** The checkout's address, if complete and sane; otherwise undefined (→ the test address). */
+function recipientOf(r: unknown): Recipient | undefined {
+  if (!r || typeof r !== 'object') return undefined;
+  const o = r as Record<string, unknown>;
+  const str = (k: keyof Recipient, max: number) => (typeof o[k] === 'string' ? (o[k] as string).trim().slice(0, max) : '');
+  const out: Recipient = { name: str('name', 100), address1: str('address1', 200), city: str('city', 100), zip: str('zip', 20), country_code: str('country_code', 2).toUpperCase(), email: str('email', 200) };
+  const ok = out.name && out.address1 && out.city && out.zip && /^[A-Z]{2}$/.test(out.country_code) && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(out.email);
+  return ok ? out : undefined;
+}
 const readBody = (req: Request) => req.json<OrderBody>().catch((): OrderBody => ({}));
 interface FileRef {
   placement: string;
@@ -161,11 +173,13 @@ export async function handlePrintful(req: Request, env: PrintfulEnv, url: URL, j
     const body = await readBody(req);
     const o = checkOrder(body, url.origin);
     if (!o) return json({ error: 'bad_request' }, 400);
+    const recipient = recipientOf(body.recipient);
+    if (body.recipient && !recipient) return json({ error: 'bad_address' }, 400);
     const r = await printful(env, '/orders', {
       method: 'POST', // no ?confirm=1 → stays a draft
       body: JSON.stringify({
         external_id: `test-${Date.now()}`,
-        recipient: TEST_RECIPIENT,
+        recipient: recipient ?? TEST_RECIPIENT,
         items: [
           {
             variant_id: o.variant,

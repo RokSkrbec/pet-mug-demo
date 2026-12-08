@@ -37,12 +37,12 @@ void mountCustomizer(document.querySelector('#customizer')!, template, {
   // A product card on collection.html opens the builder with that product already picked.
   product: params.get('product') ?? undefined,
   payNote: testMode
-    ? 'Test mode: creates a Printful draft order to a test address. It is not produced or charged unless you confirm it in Printful.'
+    ? 'Test mode: creates a Printful draft order to the address above. It is not produced or charged unless you confirm it in Printful.'
     : 'This is a demo: no payment is taken and nothing is shipped.',
   onCheckout: async (p, c, progress) => {
     if (!testMode) return demoOrder(p, c);
     if (!check || !summary) throw new Error('The Printful check is still loading. Try again in a moment.');
-    const order = await check.draft(p, progress);
+    const order = await check.draft(p, progress, c);
     return { html: `<p class="mb-demo">${summary(order)}</p>` };
   },
 }).then(async (customizer) => {

@@ -41,6 +41,7 @@ export interface Checkout {
   street: string;
   postcode: string;
   city: string;
+  /** ISO country code ("SI"). */
   country: string;
   email: string;
   note: string;
@@ -63,7 +64,8 @@ export interface CustomizerOptions {
 /** The builder's steps. Everything after "Photo" needs the customer's painted pet. */
 const STEPS = ['Photo', 'Style', 'Words', 'Gift', 'Checkout'];
 const DONE = STEPS.length;
-const COUNTRIES = ['Slovenia', 'Austria', 'Croatia', 'Germany', 'Italy', 'United States'];
+/** Shipping countries: ISO code (what Printful needs) and name. */
+const COUNTRIES: [string, string][] = [['SI', 'Slovenia'], ['AT', 'Austria'], ['HR', 'Croatia'], ['DE', 'Germany'], ['IT', 'Italy']];
 
 const ICONS: Record<string, string> = {
   zoomIn: '<circle cx="10" cy="10" r="6.5"/><path d="M15 15l5 5M10 7v6M7 10h6"/>',
@@ -337,7 +339,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
           ${field('Street and number', 'street', 'autocomplete="street-address" required')}
           ${field('Postcode', 'postcode', 'autocomplete="postal-code" required', false)}
           ${field('City', 'city', 'autocomplete="address-level2" required', false)}
-          <label class="mb-field-sm mb-span2"><span>Country</span><select class="mb-input" name="country" autocomplete="country-name">${COUNTRIES.map((c) => `<option>${c}</option>`).join('')}</select></label>
+          <label class="mb-field-sm mb-span2"><span>Country</span><select class="mb-input" name="country" autocomplete="country-name">${COUNTRIES.map(([code, n]) => `<option value="${code}">${n}</option>`).join('')}</select></label>
           ${field('Your email, for tracking', 'email', 'type="email" autocomplete="email" required')}
           <label class="mb-field-sm mb-span2"><span>A note in the box <span class="mb-label-note">(optional)</span></span><textarea class="mb-input" name="note" rows="2" maxlength="300" placeholder="${esc(copy.notePlaceholder)}"></textarea></label>
         </div>
