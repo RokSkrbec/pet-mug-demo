@@ -27,8 +27,7 @@ const MESSAGES: Record<string, string> = {
   origin_not_allowed: 'Illustrations are not enabled for this website.',
   bot_check: "We couldn't confirm you're not a robot. Please reload the page and try again. This did not use up a try.",
 };
-export const aiErrorMessage = (e: unknown) =>
-  MESSAGES[e instanceof AiError ? e.code : 'network'] ?? 'Something went wrong. Please try again.';
+export const aiErrorMessage = (e: unknown) => (e instanceof AiError && MESSAGES[e.code]) || 'Something went wrong. Please try again.';
 
 /**
  * Send the customer's photo + chosen style id; returns the illustration (green-screen background).

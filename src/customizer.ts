@@ -15,7 +15,7 @@
 import Konva from 'konva';
 import type { ProductDef, Template } from './template';
 import { loadImage } from './assets';
-import { cutout } from './petPhoto';
+import { cutout, openablePhoto } from './petPhoto';
 import { Compositor, flatRect, loadMockup, type LoadedMockup, type View } from './photoMockup';
 import { aiEnabled, aiErrorMessage, illustrate, AiError } from './ai';
 import { preloadTurnstile } from './turnstile';
@@ -1081,7 +1081,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     if (!state.photo) {
       petEl.innerHTML = `
         <label class="mb-drop">
-          <input class="mb-file" type="file" accept="image/*" data-photo>
+          <input class="mb-file" type="file" accept="image/*,.heic,.heif" data-photo>
           <span class="mb-drop-icon">${icon('upload')}</span>
           <b class="mb-drop-title">Upload a photo</b>
           <span class="mb-drop-text">Drag &amp; drop here, or <u>click</u> to choose a file</span>
@@ -1103,7 +1103,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
       <div class="mb-photo">
         <img src="${state.photoThumb}" alt="Your photo">
         <div class="mb-photo-text"><b>${esc(state.example ? copy.example.file : state.photo.name || 'Your photo')}</b>${status}</div>
-        <label class="mb-btn-outline mb-btn-sm${state.busy ? ' is-disabled' : ''}"><input class="mb-file" type="file" accept="image/*" data-photo ${state.busy ? 'disabled' : ''}>Change</label>
+        <label class="mb-btn-outline mb-btn-sm${state.busy ? ' is-disabled' : ''}"><input class="mb-file" type="file" accept="image/*,.heic,.heif" data-photo ${state.busy ? 'disabled' : ''}>Change</label>
       </div>
       ${retry ? '<button type="button" class="mb-btn-outline" data-ai="paint">Try again</button>' : ''}`;
   }
@@ -1345,7 +1345,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     const file = e.dataTransfer?.files[0];
     if (!file || state.busy) return;
     e.preventDefault();
-    if (file.type.startsWith('image/')) void onUpload(file);
+    if (file.type.startsWith('image/') || /\.(heic|heif)$/i.test(file.name)) void onUpload(file);
     else say('Please drop a photo (JPG or PNG).', true);
   });
   petEl.addEventListener('click', (e) => {
@@ -1381,7 +1381,15 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
   // ---------- upload + AI ----------
   const revokeThumb = () => state.photoThumb.startsWith('blob:') && URL.revokeObjectURL(state.photoThumb);
 
-  async function onUpload(file: File) {
+  async function onUpload(picked: File) {
+    let file: File;
+    try {
+      say('Opening your photo…');
+      file = await openablePhoto(picked);
+    } catch {
+      say("We couldn't open this photo. Please use a JPG, PNG or HEIC photo.", true);
+      return;
+    }
     revokeThumb();
     state.photo = file;
     state.photoThumb = URL.createObjectURL(file);

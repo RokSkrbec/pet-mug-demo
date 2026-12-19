@@ -9,6 +9,22 @@ export interface Cutout {
 }
 
 /** Downscale to max `max` px on the longest side and return base64 JPEG (no data: prefix). */
+/**
+ * A photo the browser can draw. iPhone photos are often HEIC, which only Safari can open: those are converted to JPEG
+ * here (the converter is ~2.5 MB, so it's only loaded for such a photo). Throws if the file can't be opened at all.
+ */
+export async function openablePhoto(file: File): Promise<File> {
+  try {
+    (await createImageBitmap(file)).close();
+    return file;
+  } catch {
+    const { heicTo, isHeic } = await import('heic-to');
+    if (!(await isHeic(file).catch(() => false))) throw new Error('unreadable');
+    const jpg = await heicTo({ blob: file, type: 'image/jpeg', quality: 0.92 });
+    return new File([jpg], file.name.replace(/\.(heic|heif)$/i, '') + '.jpg', { type: 'image/jpeg' });
+  }
+}
+
 export async function photoToJpegBase64(file: Blob, max = 1024): Promise<string> {
   const bmp = await createImageBitmap(file);
   const s = Math.min(1, max / Math.max(bmp.width, bmp.height));
