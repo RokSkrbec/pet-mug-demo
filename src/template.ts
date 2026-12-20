@@ -67,7 +67,7 @@ export interface TemplateCopy {
   /** Photo step: heading (HTML) and the line under it. */
   photoTitle: string;
   photoLead: string;
-  /** Photo tips: example photo and the first three tips ("JPG or PNG, any size" is added). */
+  /** Photo tips: example photo and the first three tips ("JPG, PNG or HEIC, any size" is added). */
   tips: { img: string; alt: string; items: string[] };
   /** "Use a sample photo": file name shown, status, the line on the Style step, the badge on the preview. */
   example: { file: string; ok: string; lead: string; badge: string };

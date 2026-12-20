@@ -1,159 +1,156 @@
-# Pet gift customizer (demo)
+# glimmory: AI-illustrated personalized gifts
 
-Teeinblue-style product personalizer. Runs entirely in the browser, so it costs $0 per customer.
+[![Deploy](https://github.com/rokskrbec/pet-mug-demo/actions/workflows/deploy.yml/badge.svg)](https://github.com/rokskrbec/pet-mug-demo/actions/workflows/deploy.yml)
+
+A product personalizer for a print-on-demand gift shop. Customers upload a photo of their pet, partner or child. An
+image model paints it as a watercolor illustration, and they place it on a mug, pillow or t-shirt with their own
+text. A photo-realistic preview shows the result, and the app produces print-ready files for
+[Printful](https://www.printful.com/).
+
+**Live demo: [rokskrbec.github.io/pet-mug-demo](https://rokskrbec.github.io/pet-mug-demo/)**. Try the
+[kids builder](https://rokskrbec.github.io/pet-mug-demo/builder.html?theme=kids). "Use a sample photo" walks
+through the whole flow without calling the AI.
+
+> **Status: working prototype.** The full flow runs end to end, including real Printful orders in test mode.
+> Payment is not wired up yet: checkout shows the order the shop would receive. Prices and reviews are placeholders.
+
+![Landing page](docs/screenshots/landing.webp)
+
+| Customer's photo | AI illustration | On the product |
+|---|---|---|
+| <img src="public/art/tips-kid.webp" width="240" alt="Photo of a child"> | <img src="public/examples/example-kids-balloons.webp" width="110" alt="Watercolor illustration of the child with balloons"> | <img src="public/products/card-kids-mug.webp" width="240" alt="The illustration printed on a mug"> |
+
+## Highlights
+
+- **Photo to illustration in 15–20 s.** The browser sends a downscaled photo and a style id to a Cloudflare
+  Worker. The worker holds the prompts and the API key, and calls Google's Gemini image model. The model paints on a
+  flat green background, and the browser keys it out in about 40 ms with a custom chroma key (soft edges, no green
+  fringe). No segmentation model has to be downloaded.
+- **Photo-realistic preview.** The flat print is warped onto real product photos with a triangle mesh (a cylinder
+  for the mug, a Coons patch for the pillow), then multiplied with the photo's own shading. Folds, curvature and
+  fabric texture show through. Once the illustration exists, live thumbnails show it on every product.
+- **Direct-manipulation editor** built on Konva. Drag, resize and rotate the illustration and each text right on
+  the product, with mouse, touch (pinch) or keyboard. Layouts are kept per product.
+- **Print-ready output.** Print files match Printful's exact sizes per product and placement. A DPI guard stops
+  the customer from zooming the illustration past print quality. A test mode uploads the files and creates real
+  Printful draft orders to the checkout address.
+- **Cost and abuse controls on the AI endpoint.** Fixed server-side prompts, a Cloudflare Turnstile bot check,
+  per-visitor and global daily caps, an origin allowlist and a result cache (the same photo and style is free the
+  second time).
+- **Data-driven themes.** Pets, Love and Kids are each one `Template` object (print layout, backgrounds, styles,
+  wording) plus their prompts. A new theme needs no new UI code.
+- **No UI framework.** About 3,000 lines of TypeScript on Vite, with a mobile-first layout and accessible controls
+  (keyboard, focus handling, ARIA). HEIC photos from iPhones are converted in the browser.
+
+| Store page | Builder (desktop) | Builder (phone) |
+|---|---|---|
+| ![Store page](docs/screenshots/collection.webp) | ![Builder](docs/screenshots/builder.webp) | <img src="docs/screenshots/builder-phone.webp" width="200" alt="Builder on a phone"> |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser["Browser (static site on GitHub Pages)"]
+    UI["Builder UI<br/>TypeScript + Konva"]
+    Key["Chroma key +<br/>mockup compositor"]
+  end
+  subgraph CF["Cloudflare"]
+    W["Worker<br/>/generate, /printful/*"]
+    KV[("KV<br/>limits, cache,<br/>print files")]
+    TS["Turnstile"]
+  end
+  G["Google Gemini<br/>image model"]
+  P["Printful API"]
+
+  UI -- "photo + style id" --> W
+  W -- "fixed prompt + photo" --> G
+  W <--> KV
+  W -- "verify token" --> TS
+  W -- "illustration" --> Key
+  UI -- "print PNGs, draft order" --> W
+  W -- "orders, mockups" --> P
+  P -- "downloads print files" --> W
+```
+
+The site is fully static. The only server-side code is one Cloudflare Worker, which keeps the secrets, the prompts
+and the limits. See [docs/architecture.md](docs/architecture.md) for the modules, the rendering pipeline and the
+product specs.
+
+## Tech stack
+
+| Area | Choice |
+|---|---|
+| Frontend | TypeScript, Vite 6, Konva 9, plain CSS with design tokens |
+| Image processing | Canvas 2D: custom chroma key, mesh warp and shading compositor; `heic-to` for HEIC photos |
+| Backend | Cloudflare Workers (TypeScript), Workers KV, Turnstile |
+| AI | Google Gemini image model ("Nano Banana") |
+| Fulfilment | Printful API (print files, mockups, orders) |
+| CI/CD | GitHub Actions to GitHub Pages; Wrangler for the worker |
+
+## Project structure
+
+```
+├── index.html, collection.html, builder.html   three pages: landing, store, builder
+├── src/
+│   ├── customizer.ts      the step-by-step builder (state, steps, editor, export)
+│   ├── template.ts        themes as data: products, print sizes, styles, wording
+│   ├── photoMockup.ts     photo-realistic preview (mesh warp + shading)
+│   ├── chromaKey.ts       green-screen removal
+│   ├── petPhoto.ts        photo intake (HEIC, downscale), cut-out and trim
+│   ├── ai.ts, turnstile.ts  client for the worker, bot check
+│   ├── printfulCheck.ts   test mode: Printful mockups and draft orders
+│   ├── landing.ts, collection.ts, site.ts   pages and shared header/footer
+│   └── *.css              styles; tokens.css holds colours and fonts
+├── public/                artwork, product photos and masks, example illustrations
+├── worker/                Cloudflare Worker (AI proxy, limits, Printful endpoints)
+├── scripts/               asset generation (store card images)
+└── docs/                  architecture and operations notes
+```
+
+## Getting started
+
+Requires Node 22+.
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173
-npm run build    # static files in dist/ → deploy to Cloudflare Pages / Vercel
+cd worker && npm install && npm run dev -- --var MOCK:1   # local worker, mock AI (no key, no cost)
+# in a second terminal, from the project root:
+npm run dev                                               # http://localhost:5173
 ```
 
-## Pages
-
-- **`index.html`: landing page.** Hero, "moments", how it works, then the theme picker ("What memories do you want to
-  make?"): five themes (Pets, Kids, Love, Friends, Family). The big card has the Start button; clicking a
-  small card swaps it into the big spot (View Transitions). Each theme opens its products, `collection.html?theme=<id>`: **pets**
-  (Christmas pet), **love** (a couple painted together, "Together since <year>" + names) and **kids** (a child,
-  picture-book style) have their own template (`TEMPLATES` in `src/template.ts`). Friends and Family show a "Coming
-  soon" tape and aren't clickable yet (`soon` in `src/shop.ts`).
-- **`collection.html`: the theme's products** as a shop grid (product photo, name, price placeholder). A card opens
-  `builder.html?theme=<id>&product=<family>` with that product already picked. The card photos
-  (`public/products/card-<theme>-<family>.webp`) are the builder's own preview of the theme's example; re-render them
-  with `scripts/card-images.mjs` when a template's look changes.
-- **`builder.html`: the gift builder.** Banner, step bar, the live product preview with the product / size / colour
-  picker under it on the left, one step at a time on the right: Photo → Style → Words → Gift → Checkout → thank-you
-  screen. Photos can be dropped on the upload box. "Use a sample photo" walks through it without the AI. Checkout is a
-  demo (no payment): the thank-you screen shows what the shop would receive.
-
-The design is drawn 1122 px wide: desktop sizes are "design px" × `--k` (`src/site.css`), so the pages scale like the
-design (up to 1.3×). The paper/ribbon/polaroid artwork in `public/art/` is cut from the design mockups.
-
-Prices, delivery times, the shop name and other undecided details are in **`src/shop.ts`** (`[PLACEHOLDERS]`, plus the
-review quote on the landing page and the rating in builder.html). Colours and fonts are in `src/tokens.css`.
-
-## How it works
-
-1. Before upload the mug shows an **example illustration** for the selected style (`public/examples/`).
-2. When the customer uploads a photo, it goes (downscaled) to the AI worker, which returns a **watercolor
-   illustration with the chosen accessories painted in**. The raw photo is never placed on the mug.
-3. Nano Banana paints the pet on a flat green screen; the browser keys the green out instantly (no ML model, no download) and places the pet on the product.
-4. Switching style paints that style once; already painted styles are cached, so switching back is free.
-
-| File | What it does |
-|---|---|
-| `src/template.ts` | Template = pure data (print size, backgrounds, styles + example images, fonts, limits, and `copy`: the wording that depends on who's in the photo). Three templates: `christmasPet`, `loveCouple`, `kidsPortrait`. New theme = new template + its prompts in `worker/src/index.ts` (`PROMPTS`) + example images in `public/examples/`. |
-| `src/assets.ts` | Background patterns generated as SVG. |
-| `src/petPhoto.ts` | Photo downscale for upload; cut-out of the AI illustration + trim. |
-| `src/chromaKey.ts` | Green-screen key: the AI paints the pet on flat green, this removes it (with soft edges and no green halo). No ML model, ~40 ms. |
-| `src/ai.ts` | Client for the AI worker. |
-| `src/customizer.ts` | `mountCustomizer(el, template, { onCheckout, payLabel, payNote, product })`: the step-by-step builder. One pet, product switcher (+ size). A print has `faces` (2 on a mug) with the same design on each; three independent elements (pet, line above, name; an empty text is left off) can be moved directly on the product mockup: tap to select, drag, handles, wheel/pinch zoom, arrow keys, plus the tools under "Adjust the layout" (mirror, reset). One lettering and colour for both texts; positions are kept per product. |
-| `src/shop.ts` | Shop details (name, placeholders for prices/delivery/free-shipping amount), the themes, product texts. |
-| `src/site.ts` / `site.css` | Shared header (announcement bar, nav, Shop menu), footer, buttons, ornaments. In Shopify the theme provides these. |
-| `src/landing.ts` / `landing.css` | Landing page: theme picker and swap, scroll reveals. |
-| `src/collection.ts` / `collection.css` | The store step: a theme's products as shop cards. |
-| `src/builder-page.css` | Builder page banner and "Why glimmory?" strip. |
-| `src/printfulCheck.ts` | Shop-owner tool (`?printful`): Printful's own mockups and draft orders for the current design. |
-| `src/photoMockup.ts` | Photo-realistic preview: warps the print onto a real product photo and multiplies it with the photo's shading. |
-
-## Realistic preview
-
-Each product has a photo of the blank white product (`public/mockups/*.jpg`) and a cut-out mask
-(`*-mask.webp`). The flat print is warped onto the product with a triangle mesh (cylinder for the mug,
-a pinched Coons patch for the pillow, a rectangle for the t-shirt), multiplied with the photo's own
-shading so light, curvature, fabric texture and folds show through, and clipped to the mask. T-shirt
-colours are applied the same way (colour × shading). The editable flat print stays underneath the
-preview for dragging; the print files are unaffected. Geometry per photo lives in `template.products[].photo`.
-
-The photos were generated once with Nano Banana (~$0.04 each) using the dev-only tool in
-`worker/tools/` (`npx wrangler dev --remote -c tools/wrangler.tools.toml`, uses the worker's key, never
-deployed). Replace them with real supplier photos any time: update the photo, mask and geometry.
-
-## Products
-
-The same illustration, name and text appear on every product; switching products never calls the AI again. Once the pet is painted, the product switcher turns into three live thumbnails (rendered offscreen with the same compositor), so the customer sees their pet on every product at once.
-Each product has its own print file, mockup and design position (`template.products`):
-
-Products are printed by **Printful**. Print sizes are exactly Printful's print files (`GET /mockup-generator/printfiles/{id}`):
-
-| Product | Printful product | Print file | Notes |
-|---|---|---|---|
-| Mug 11 oz / 15 oz | White Glossy Mug (19), variants 1320 / 4830 | 2700×1050 / 2700×1140 px (9"×3.5" / 3.8" @ 300 DPI) | 2 sides, centred 21.8 % from each edge (Printful's template: the side you see with the handle left / right); background between them. Size picker. |
-| Pillow | All-Over Print Premium Pillow 18″ (214), variant 9515 | 2850×2850 px front + back (19" @ 150 DPI) | 0.5" per side goes into the seam; dashed safe area 156 px (~1") in. Back = background pattern only. |
-| T-shirt | Bella + Canvas 3001 (71), colour × size → variant | 1800×2400 px (12"×16" @ 150 DPI) | transparent PNG, 6 colours × S–2XL (all in stock in Printful's EU warehouses), dashed print area while editing. Texts turn white on dark shirts unless a colour was picked. |
-
-The pet can't be zoomed so far that it prints below Printful's minimum resolution (`minDpi`: 150 mug, 75 fabric);
-the AI illustration is 1K (about 1000 px of pet). Output per product: print PNG(s) per Printful placement,
-800 px JPEG preview and an options object (product, style, background or shirt colour, texts…).
-Export is only possible with the customer's own illustration (never the example).
-
-## AI illustration (Nano Banana)
-
-The AI step turns the pet photo into a pastel watercolor with the chosen accessories painted in,
-using Google's Nano Banana 2.1 (`gemini-nano-banana-2.1`). The browser never sees the API key: requests go
-through a tiny Cloudflare Worker in [`worker/`](worker/) that holds the key and the prompts and enforces the limits.
-
-| Limit | Where | Default |
-|---|---|---|
-| Paint on upload / style switch only, cached per style, max tries per photo | browser | 10 (`template.ai.triesPerPhoto`) |
-| Per visitor (IP) per day | worker, KV counter | 10 (`PER_IP_DAILY`) |
-| All visitors per day (budget cap) | worker, KV counter | 200 (`GLOBAL_DAILY`) |
-| Allowed websites | worker, CORS | `ALLOWED_ORIGINS` |
-| Bot check on every request (Cloudflare Turnstile, invisible for almost everyone) | browser + worker | on when `TURNSTILE_SECRET` is set |
-| Result cache: same photo + same prompt → stored illustration, free and no try used ("Paint again" skips it) | worker, KV, 7 days | – |
-| Fixed prompts (browser only sends a style id, see `PROMPTS`), input ≤ 2.5 MB, output 1K | worker | – |
-
-Counters reset at 00:00 UTC. KV is eventually consistent, so limits are approximate (fine as a budget guard).
-
-**Local test without a key:** `cd worker && npm run dev -- --var MOCK:1` (returns the input image, costs nothing).
-Local dev uses Cloudflare's public Turnstile test site key (`.env.development`); add
-`--var TURNSTILE_SECRET:1x0000000000000000000000000000000AA` (always passes) to test the bot check locally.
-**Local test with a key:** put `GEMINI_API_KEY=...` in `worker/.dev.vars` (git-ignored), then `npm run dev`.
-
-**Deploy:**
-```bash
-cd worker
-npx wrangler login                       # opens browser, free Cloudflare account
-npx wrangler kv namespace create LIMITS  # paste the id into wrangler.toml
-npx wrangler secret put GEMINI_API_KEY   # paste the key when prompted (never commit it)
-npx wrangler deploy                      # prints https://pet-mug-ai.<subdomain>.workers.dev
-gh variable set AI_ENDPOINT --body "https://pet-mug-ai.<subdomain>.workers.dev"
-```
-Then push to `main` (or re-run the Pages workflow) so the site is rebuilt with the AI button.
-
-**Turnstile (bot check):** Cloudflare dashboard → Turnstile → Add widget (hostname of the site, mode *Managed*).
-Set the site key first, then the secret (the other order would reject visitors until the site is rebuilt):
-```bash
-gh variable set TURNSTILE_SITEKEY --body "<site key>"   # then re-run the Pages workflow
-cd worker && npx wrangler secret put TURNSTILE_SECRET    # paste the secret key when prompted
-```
-
-## Printful check (shop-owner tool)
-
-Open the builder with **`?printful`** (e.g. `https://rokskrbec.github.io/pet-mug-demo/builder.html?printful`). The
-checkout's button becomes **Create test order** (a Printful draft, see below), and under the builder:
-
-- **Show Printful mockups**: uploads the current print files to the worker and asks Printful to render its own mockups
-  of them, to compare with our preview (Printful allows ~2 mockup requests per minute for new stores).
-- **Create draft order**: a real Printful order for a test address in Ljubljana, with Printful's actual costs. A draft
-  is never produced or charged unless someone confirms it in the Printful dashboard.
-
-It asks for the worker's `DEV_KEY` once (kept in the browser). Worker endpoints are in `worker/src/printful.ts`;
-print files are stored in KV for 30 days at unguessable URLs that Printful downloads from.
+In mock mode the worker returns the uploaded photo instead of a painting, so the whole flow can be tried without an
+API key. To use the real model, put `GEMINI_API_KEY=...` in `worker/.dev.vars` (git-ignored) and run
+`npm run dev` in `worker/`. `.env.development` points the site at the local worker and uses Cloudflare's public
+Turnstile test key.
 
 ```bash
-cd worker
-npx wrangler secret put PRINTFUL_TOKEN   # Printful private token (store-level: orders, file library, webhooks)
-npx wrangler secret put DEV_KEY          # any long random string; also in worker/.dev.vars for local use
-npx wrangler deploy
+npm run build   # type-check + production build into dist/
 ```
 
-## Shopify custom app (next phase)
+## Deployment
 
-1. **App**: Shopify CLI Remix template, hosted cheaply (Fly.io / Render / Cloudflare), DB = SQLite/Postgres for templates.
-2. **Theme app extension** (app embed block) loads this same bundle on product pages that have a template assigned (product metafield `personalizer.template_id`).
-3. **Add to cart**: upload `printBlob` + preview to storage (Cloudflare R2 / Shopify Files via app proxy) → `POST /cart/add.js` with line item properties: visible options + hidden `_preview_url`, `_print_file_url`.
-4. **orders/paid webhook** → worker creates the Printful order via the API (same files and placements as the draft
-   orders above, `external_id` = Shopify order) in a separate "Manual order / API" Printful store, so Printful's own
-   Shopify app can't fulfil it twice; Printful webhooks (shipped / failed) update the Shopify order.
-5. **Admin UI** to upload artwork and edit templates; assign templates to products.
-6. Optional paid upgrade: AI "cartoon/painted" style via Replicate/fal.ai through a serverless proxy, charged as a product add-on.
+- **Site:** every push to `main` builds and deploys to GitHub Pages (`.github/workflows/deploy.yml`). The worker URL
+  and Turnstile site key come from repository variables.
+- **Worker:** `cd worker && npx wrangler deploy`. Secrets (Gemini key, Printful token, Turnstile secret, dev key) are
+  set with `wrangler secret put` and never committed.
+
+Step-by-step setup, the limits and the Printful test mode are in [docs/operations.md](docs/operations.md).
+
+## Design decisions
+
+- **No framework.** The hard parts (canvas compositing, the AI pipeline, print-file generation) are plain functions
+  that don't depend on a UI framework. Only the builder's DOM layer would change in a move to React or similar.
+- **Green screen instead of background removal.** Asking the model to paint on flat green and keying it out in the
+  browser is instant, free and gives clean edges. A segmentation model would add a large download and visible
+  latency.
+- **The browser sends a style id, not a prompt.** Prompts live in the worker, so the endpoint can't be used as a
+  general-purpose image generator.
+- **One illustration, every product.** The same illustration is reused across all products and sizes, so
+  switching products never costs another AI call.
+
+## Roadmap
+
+- Shopify custom app: a theme app extension loads the builder on product pages, print files are uploaded at
+  "Add to cart", and the paid-order webhook creates the Printful order.
+- Real payment and order confirmation emails (through Shopify).
+- More themes (Friends, Family) and products.

@@ -1,6 +1,7 @@
 {
-  "name": "pet-mug-ai",
-  "version": "1.0.0",
+  "name": "glimmory-worker",
+  "version": "0.1.0",
+  "description": "Cloudflare Worker for glimmory: Gemini image proxy with limits and bot check, Printful print files and orders.",
   "scripts": {
     "dev": "wrangler dev --port 8787",
     "deploy": "wrangler deploy",

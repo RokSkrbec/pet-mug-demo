@@ -1,7 +1,8 @@
 {
-  "name": "customizer",
+  "name": "glimmory",
+  "version": "0.1.0",
+  "description": "AI-illustrated personalized gifts: photo to watercolor illustration, on-product editor, photo-realistic preview and print-ready files for Printful.",
   "private": true,
-  "version": "0.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",

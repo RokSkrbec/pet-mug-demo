@@ -250,7 +250,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
             <h2>Photo tips for the best result</h2>
             <ul>
               ${copy.tips.items.map((t) => `<li>${esc(t)}</li>`).join('')}
-              <li>JPG or PNG, any size</li>
+              <li>JPG, PNG or HEIC, any size</li>
             </ul>
           </div>
           <svg class="mb-tips-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5C7 16.6 3 13.3 3 8.9 3 6.2 5.1 4 7.7 4c1.8 0 3.3.9 4.3 2.4C13 4.9 14.5 4 16.3 4 18.9 4 21 6.2 21 8.9c0 4.4-4 7.7-9 11.6Z"/></svg>
@@ -1085,7 +1085,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
           <span class="mb-drop-icon">${icon('upload')}</span>
           <b class="mb-drop-title">Upload a photo</b>
           <span class="mb-drop-text">Drag &amp; drop here, or <u>click</u> to choose a file</span>
-          <small>JPG or PNG <span aria-hidden="true">•</span> Any size</small>
+          <small>JPG, PNG or HEIC <span aria-hidden="true">•</span> Any size</small>
           <span class="mb-btn mb-drop-btn" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9.5" r="1.8"/><path d="m3.5 17 5-5 4 4 3-3 5 5"/></svg>Choose a photo<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M14 6l6 6-6 6"/></svg></span>
         </label>
         <button type="button" class="mb-btn-outline mb-sample" data-example><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9.5" r="1.8"/><path d="m3.5 17 5-5 4 4 3-3 5 5"/></svg>Use a sample photo</button>`;
@@ -1346,7 +1346,7 @@ export async function mountCustomizer(root: HTMLElement, tpl: Template, opts: Cu
     if (!file || state.busy) return;
     e.preventDefault();
     if (file.type.startsWith('image/') || /\.(heic|heif)$/i.test(file.name)) void onUpload(file);
-    else say('Please drop a photo (JPG or PNG).', true);
+    else say('Please drop a photo (JPG, PNG or HEIC).', true);
   });
   petEl.addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
