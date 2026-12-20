@@ -50,26 +50,23 @@ through the whole flow without calling the AI.
 
 ```mermaid
 flowchart LR
-  subgraph Browser["Browser (static site on GitHub Pages)"]
+  subgraph Browser["Browser · static site on GitHub Pages"]
+    direction TB
     UI["Builder UI<br/>TypeScript + Konva"]
-    Key["Chroma key +<br/>mockup compositor"]
+    IMG["Chroma key +<br/>mockup compositor"]
+    UI --- IMG
   end
-  subgraph CF["Cloudflare"]
-    W["Worker<br/>/generate, /printful/*"]
-    KV[("KV<br/>limits, cache,<br/>print files")]
-    TS["Turnstile"]
-  end
-  G["Google Gemini<br/>image model"]
+  W["Cloudflare Worker<br/>/generate · /printful/*"]
+  KV[("Workers KV<br/>limits · cache · print files")]
+  TS["Turnstile<br/>bot check"]
+  G["Gemini<br/>image model"]
   P["Printful API"]
-
-  UI -- "photo + style id" --> W
-  W -- "fixed prompt + photo" --> G
-  W <--> KV
-  W -- "verify token" --> TS
-  W -- "illustration" --> Key
-  UI -- "print PNGs, draft order" --> W
+  Browser -- "photo + style id,<br/>print files" --> W
+  W -- "illustration" --> Browser
+  W --- KV
+  W --- TS
+  W -- "fixed prompt" --> G
   W -- "orders, mockups" --> P
-  P -- "downloads print files" --> W
 ```
 
 The site is fully static. The only server-side code is one Cloudflare Worker, which keeps the secrets, the prompts
